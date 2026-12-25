@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.log
+.expo/
+.DS_Store
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision

@@ -1,0 +1,13 @@
+{
+  "name": "greg-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GREG backend logic, rules and database schema recovered from the existing project files",
+  "engines": { "node": ">=20" },
+  "exports": {
+    "./service": "./src/greg-service.js",
+    "./catalogue": "./src/catalogue.js"
+  },
+  "scripts": { "test": "node --test" }
+}

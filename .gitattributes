@@ -1,0 +1,3 @@
+* text=auto
+*.min.js -diff
+reference/web-app/dist/assets/* -diff

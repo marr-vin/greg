@@ -1,0 +1,44 @@
+# GREG
+
+Car maintenance and diagnostics app. The target is the **mobile app** (Expo / React Native). This repository holds the backend material recovered from the existing project files.
+
+## Read this first
+
+- **The original server code is lost.** There is no `server/index.js` here and no running API. What exists is the recovered data logic, rules and database schema.
+- **The original mobile source is lost too**, including `VitalsScreen.tsx`, which probably held the inspection guidance.
+- The logic in `backend/src` was recovered from the compiled web build. It behaves identically, including its known defects, which are marked `DEFECT` in the code.
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `backend/src/greg-service.js` | Vehicles, service history, tasks, fuel logs, fuel prediction, VIN lookup, nearby places |
+| `backend/src/catalogue.js` | Due-item ordering, guide and hotline search, new-vehicle set-up, points |
+| `backend/data/greg-rules.json` | 17 service intervals, 19 emergency guides, hotlines, checklists, vehicle presets |
+| `backend/db/schema.sql` | July 2026 server database: 12 tables, structure only |
+| `docs/technical-specification.md` | Full specification, defects and open questions |
+| `docs/mobile-source-fragments.md` | Surviving lines of the mobile code |
+| `reference/` | Original configuration, images and the compiled web build. Reference only |
+
+## Run the tests
+
+Needs Node 20 or later. There is nothing to install.
+
+```
+cd backend
+npm test
+```
+
+## For the frontend developer
+
+- Put the new app in a `frontend/` folder.
+- Work on a branch and open a pull request into `main`.
+- Do not reuse the old web design in `reference/web-app`. New design references are coming.
+- `greg-service.js` needs a storage object with synchronous `getItem` and `setItem`. React Native's AsyncStorage is asynchronous, so it cannot be passed in directly.
+- `catalogue.js` reads its data with Node's file system. In React Native, import `backend/data/greg-rules.json` directly instead.
+
+## Not included, on purpose
+
+- Both `.env` files, because they hold live settings. `backend/.env.example` lists the web server's variable names. The mobile app also needs `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+- The database backup, because it holds real users' emails and password hashes.
+- The development log, `node_modules`, Expo starter images and the old `.agents` instructions.

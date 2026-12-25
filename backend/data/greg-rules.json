@@ -1,0 +1,731 @@
+{
+  "_source": "greg/dist/assets/index-Dyv1n2MC.js (web build, 29 Oct 2026). Extracted verbatim; icons omitted.",
+  "maintenanceComponents": [
+    {
+      "key": "engine_oil",
+      "label": "Engine Oil",
+      "months": 6,
+      "km": 10000,
+      "priority": 1,
+      "tier": "critical",
+      "why": "Lubricates the engine; overdue oil risks serious engine damage."
+    },
+    {
+      "key": "brake_fluid",
+      "label": "Brake Fluid",
+      "months": 24,
+      "km": 40000,
+      "priority": 2,
+      "tier": "critical",
+      "why": "Stopping safety — moisture and wear reduce brake performance."
+    },
+    {
+      "key": "brake_pads",
+      "label": "Brake Pads",
+      "months": 12,
+      "km": 20000,
+      "priority": 3,
+      "tier": "critical",
+      "why": "Essential stopping power. Worn pads compromise safety."
+    },
+    {
+      "key": "brake_rotors",
+      "label": "Brake Rotors",
+      "months": 24,
+      "km": 50000,
+      "priority": 4,
+      "tier": "critical",
+      "why": "Worn rotors extend stopping distance and stress brake pads."
+    },
+    {
+      "key": "coolant",
+      "label": "Coolant / Radiator Fluid",
+      "months": 24,
+      "km": 50000,
+      "priority": 5,
+      "tier": "critical",
+      "why": "Prevents overheating and protects the engine from heat damage."
+    },
+    {
+      "key": "battery",
+      "label": "Battery",
+      "months": 36,
+      "km": 60000,
+      "priority": 6,
+      "tier": "critical",
+      "why": "Reliable starts and stable electrical systems."
+    },
+    {
+      "key": "timing_belt",
+      "label": "Timing Belt",
+      "months": 60,
+      "km": 100000,
+      "priority": 7,
+      "tier": "high",
+      "why": "Failure can destroy the engine on interference engines."
+    },
+    {
+      "key": "transmission_fluid",
+      "label": "Transmission Fluid",
+      "months": 36,
+      "km": 60000,
+      "priority": 8,
+      "tier": "high",
+      "why": "Protects gears and clutch packs in automatic/manual transmissions."
+    },
+    {
+      "key": "air_filter",
+      "label": "Air Filter",
+      "months": 12,
+      "km": 20000,
+      "priority": 9,
+      "tier": "high",
+      "why": "Clean air improves performance, fuel economy, and engine life."
+    },
+    {
+      "key": "cabin_air_filter",
+      "label": "Cabin Air Filter",
+      "months": 12,
+      "km": 15000,
+      "priority": 10,
+      "tier": "routine",
+      "why": "Filters dust, pollen, and pollutants from entering the cabin HVAC system."
+    },
+    {
+      "key": "tires",
+      "label": "Tires (Tread & Rotation)",
+      "months": 24,
+      "km": 20000,
+      "priority": 11,
+      "tier": "high",
+      "why": "Ensures proper traction, road grip, and even tread wear."
+    },
+    {
+      "key": "fuel_filter",
+      "label": "Fuel Filter",
+      "months": 18,
+      "km": 30000,
+      "priority": 12,
+      "tier": "high",
+      "why": "Blocks contaminants that can clog injectors and hurt performance."
+    },
+    {
+      "key": "spark_plugs",
+      "label": "Spark Plugs",
+      "months": 36,
+      "km": 60000,
+      "priority": 13,
+      "tier": "high",
+      "why": "Worn plugs cause misfires, poor economy, and hard starts."
+    },
+    {
+      "key": "power_steering_fluid",
+      "label": "Power Steering Fluid",
+      "months": 24,
+      "km": 50000,
+      "priority": 14,
+      "tier": "routine",
+      "why": "Maintains smooth, predictable steering assist."
+    },
+    {
+      "key": "clutch_fluid",
+      "label": "Clutch Fluid",
+      "months": 24,
+      "km": 50000,
+      "priority": 15,
+      "tier": "routine",
+      "why": "Important on manual cars for clutch feel and wear (if equipped)."
+    },
+    {
+      "key": "windshield_washer_fluid",
+      "label": "Windshield Washer Fluid",
+      "months": 3,
+      "km": 5000,
+      "priority": 16,
+      "tier": "routine",
+      "why": "Visibility in rain and dust — refill often, low mechanical risk."
+    },
+    {
+      "key": "wiper_blades",
+      "label": "Wiper Blades",
+      "months": 12,
+      "km": 15000,
+      "priority": 17,
+      "tier": "routine",
+      "why": "Clear windshield in rain; replace when streaking."
+    }
+  ],
+  "tierLabels": {
+    "critical": "Critical — safety & engine",
+    "high": "High — major components",
+    "routine": "Routine — comfort & visibility"
+  },
+  "statusSortOrder": {
+    "overdue": 0,
+    "due_soon": 1,
+    "ok": 2
+  },
+  "statusLabels": {
+    "ok": "Good",
+    "due_soon": "Inspect Soon",
+    "overdue": "Overdue"
+  },
+  "vehiclePresets": [
+    {
+      "make": "Toyota",
+      "model": "Corolla",
+      "year": 2020
+    },
+    {
+      "make": "Honda",
+      "model": "Civic",
+      "year": 2019
+    },
+    {
+      "make": "Nissan",
+      "model": "Altima",
+      "year": 2021
+    },
+    {
+      "make": "Ford",
+      "model": "Focus",
+      "year": 2018
+    },
+    {
+      "make": "Hyundai",
+      "model": "Elantra",
+      "year": 2022
+    },
+    {
+      "make": "Kia",
+      "model": "Sportage",
+      "year": 2021
+    },
+    {
+      "make": "Mazda",
+      "model": "CX-5",
+      "year": 2020
+    },
+    {
+      "make": "Range Rover",
+      "model": "Sport",
+      "year": 2022
+    },
+    {
+      "make": "Range Rover",
+      "model": "Evoque",
+      "year": 2021
+    },
+    {
+      "make": "Range Rover",
+      "model": "Velar",
+      "year": 2020
+    },
+    {
+      "make": "Suzuki",
+      "model": "Swift",
+      "year": 2021
+    },
+    {
+      "make": "Suzuki",
+      "model": "Vitara",
+      "year": 2020
+    },
+    {
+      "make": "Suzuki",
+      "model": "Jimny",
+      "year": 2022
+    }
+  ],
+  "emergencyGuides": [
+    {
+      "id": "flat-tire",
+      "title": "Flat Tire Emergency",
+      "signs": [
+        "Car pulling to one side",
+        "Flapping sound",
+        "Sudden vibration",
+        "Tire pressure warning light"
+      ],
+      "steps": [
+        "Stay calm and reduce speed slowly",
+        "Do not brake suddenly",
+        "Turn on hazard lights",
+        "Move to a safe roadside location",
+        "Apply parking brake"
+      ],
+      "spareSteps": [
+        "Use a jack carefully",
+        "Replace the damaged tire",
+        "Tighten lug nuts securely",
+        "Drive to nearest mechanic for inspection"
+      ]
+    },
+    {
+      "id": "overheating",
+      "title": "Engine Overheating",
+      "signs": [
+        "Temperature gauge rising",
+        "Steam from hood",
+        "Burning smell",
+        "Warning lights"
+      ],
+      "steps": [
+        "Pull over immediately",
+        "Turn off AC",
+        "Turn heater on temporarily (helps reduce engine heat)",
+        "Switch engine off",
+        "Wait at least 20–30 minutes before opening hood"
+      ],
+      "donts": [
+        "Open radiator cap immediately",
+        "Pour cold water into a hot engine"
+      ],
+      "checks": [
+        "Coolant level",
+        "Radiator leaks",
+        "Broken fan belt"
+      ]
+    },
+    {
+      "id": "dead-battery",
+      "title": "Dead Battery / Car Won't Start",
+      "signs": [
+        "Clicking sound",
+        "Dim headlights",
+        "Dashboard weak or dead",
+        "Engine not cranking"
+      ],
+      "steps": [
+        "Try restarting once or twice",
+        "Turn off electrical devices",
+        "Use jumper cables if available"
+      ],
+      "jumpStart": [
+        "Connect red cable to positive (+) dead battery",
+        "Connect red to donor battery (+)",
+        "Connect black cable to donor (-)",
+        "Connect black to metal part of dead vehicle",
+        "Start donor car",
+        "Start dead car"
+      ],
+      "prevention": [
+        "Avoid leaving lights on",
+        "Replace weak batteries early"
+      ]
+    },
+    {
+      "id": "brake-failure",
+      "title": "Brake Failure",
+      "signs": [
+        "Brake pedal soft or sinking",
+        "Car not slowing properly",
+        "Grinding sound"
+      ],
+      "steps": [
+        "Stay calm",
+        "Pump brakes repeatedly",
+        "Shift to lower gear",
+        "Slowly apply handbrake (carefully)",
+        "Move to roadside"
+      ],
+      "donts": [
+        "Pull handbrake aggressively at high speed"
+      ]
+    },
+    {
+      "id": "accident",
+      "title": "Car Accident",
+      "steps": [
+        "Stay calm",
+        "Turn on hazard lights",
+        "Move to safe place if possible",
+        "Check for injuries",
+        "Call emergency services"
+      ],
+      "important": [
+        "Take photos",
+        "Exchange insurance information",
+        "Do not admit fault immediately"
+      ]
+    },
+    {
+      "id": "engine-stops",
+      "title": "Engine Suddenly Stops While Driving",
+      "steps": [
+        "Turn on hazards",
+        "Steer vehicle safely to side",
+        "Try restarting once",
+        "Check fuel gauge",
+        "Call roadside help if needed"
+      ]
+    },
+    {
+      "id": "blowout",
+      "title": "Tire Blowout at High Speed",
+      "steps": [
+        "Grip steering wheel firmly",
+        "Do NOT slam brakes",
+        "Slowly release accelerator",
+        "Let vehicle slow naturally",
+        "Pull over safely"
+      ]
+    },
+    {
+      "id": "low-fuel",
+      "title": "Fuel Running Low / Empty",
+      "steps": [
+        "Reduce AC usage",
+        "Drive smoothly and slowly",
+        "Search nearest fuel station",
+        "Avoid rapid acceleration"
+      ],
+      "prevention": [
+        "Refuel before reaching extremely low levels"
+      ]
+    },
+    {
+      "id": "locked-keys",
+      "title": "Locked Keys Inside Car",
+      "steps": [
+        "Check all doors",
+        "Use spare key if available",
+        "Contact locksmith or roadside assistance"
+      ],
+      "prevention": [
+        "Keep spare key",
+        "Use smart tracker"
+      ]
+    },
+    {
+      "id": "headlights",
+      "title": "Headlights Fail at Night",
+      "steps": [
+        "Turn on hazard lights",
+        "Slow down immediately",
+        "Use parking lights if functioning",
+        "Pull over safely"
+      ],
+      "prevention": [
+        "Inspect lights regularly"
+      ]
+    },
+    {
+      "id": "visibility",
+      "title": "Windshield Visibility Problems",
+      "subsections": [
+        {
+          "title": "Heavy Rain / Fog",
+          "steps": [
+            "Turn on wipers",
+            "Use fog lights",
+            "Slow down",
+            "Increase following distance"
+          ]
+        },
+        {
+          "title": "Broken Wiper",
+          "steps": [
+            "Pull over if visibility becomes unsafe"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skidding",
+      "title": "Skidding on Wet Roads",
+      "steps": [
+        "Stay calm",
+        "Do not brake suddenly",
+        "Ease off accelerator",
+        "Steer gently in intended direction"
+      ]
+    },
+    {
+      "id": "stuck",
+      "title": "Car Stuck in Mud or Sand",
+      "steps": [
+        "Avoid spinning tires aggressively",
+        "Clear path around tires",
+        "Use traction materials (sand, cardboard, cloth)",
+        "Rock vehicle gently forward/backward"
+      ]
+    },
+    {
+      "id": "smoke",
+      "title": "Smoke From Vehicle",
+      "subsections": [
+        {
+          "title": "White Smoke",
+          "steps": [
+            "May indicate coolant issue"
+          ]
+        },
+        {
+          "title": "Black Smoke",
+          "steps": [
+            "Possible fuel issue"
+          ]
+        },
+        {
+          "title": "Blue Smoke",
+          "steps": [
+            "Oil burning problem"
+          ]
+        }
+      ],
+      "steps": [
+        "Pull over immediately",
+        "Turn engine off",
+        "Avoid driving further"
+      ]
+    },
+    {
+      "id": "fire",
+      "title": "Fire in Vehicle",
+      "steps": [
+        "Stop immediately",
+        "Turn engine off",
+        "Exit vehicle fast",
+        "Move far away",
+        "Call emergency services"
+      ],
+      "donts": [
+        "Open hood fully if fire starts in engine compartment"
+      ]
+    },
+    {
+      "id": "flood",
+      "title": "Flooded Roads",
+      "steps": [
+        "Avoid deep water",
+        "Drive slowly if shallow",
+        "Never force vehicle through unknown depth"
+      ],
+      "after": [
+        "Test brakes slowly"
+      ]
+    },
+    {
+      "id": "noises",
+      "title": "Strange Noises",
+      "subsections": [
+        {
+          "title": "Grinding",
+          "steps": [
+            "Possible brake issue"
+          ]
+        },
+        {
+          "title": "Knocking",
+          "steps": [
+            "Possible engine problem"
+          ]
+        },
+        {
+          "title": "Squealing",
+          "steps": [
+            "Belt or brake problem"
+          ]
+        }
+      ],
+      "steps": [
+        "Get inspected quickly"
+      ]
+    },
+    {
+      "id": "dashboard",
+      "title": "Dashboard Warning Lights",
+      "subsections": [
+        {
+          "title": "Engine Light",
+          "steps": [
+            "Check engine soon"
+          ]
+        },
+        {
+          "title": "Oil Light",
+          "steps": [
+            "Stop vehicle immediately"
+          ]
+        },
+        {
+          "title": "Battery Light",
+          "steps": [
+            "Charging issue"
+          ]
+        },
+        {
+          "title": "Brake Warning",
+          "steps": [
+            "Brake system problem"
+          ]
+        },
+        {
+          "title": "Temperature Warning",
+          "steps": [
+            "Overheating"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weather",
+      "title": "Weather Emergencies",
+      "subsections": [
+        {
+          "title": "Extreme Heat",
+          "steps": [
+            "Monitor coolant",
+            "Carry water",
+            "Avoid overheating"
+          ]
+        },
+        {
+          "title": "Heavy Rain",
+          "steps": [
+            "Slow down",
+            "Increase stopping distance"
+          ]
+        },
+        {
+          "title": "Fog",
+          "steps": [
+            "Use low beams",
+            "Drive slowly"
+          ]
+        }
+      ]
+    }
+  ],
+  "flatTireExtras": {
+    "warning": "Never change a tire near fast-moving traffic.",
+    "kit": [
+      "Spare tire",
+      "Jack",
+      "Wheel spanner",
+      "Flashlight",
+      "Reflective triangle",
+      "Gloves"
+    ]
+  },
+  "accidentChecklist": [
+    {
+      "id": "calm",
+      "text": "Stay calm and check yourself and passengers for injuries"
+    },
+    {
+      "id": "hazards",
+      "text": "Turn on hazard lights"
+    },
+    {
+      "id": "safe",
+      "text": "Move to a safe place if possible (do not block traffic)"
+    },
+    {
+      "id": "call",
+      "text": "Call Police (191) and Ambulance (193) if anyone is hurt"
+    },
+    {
+      "id": "photos",
+      "text": "Take photos of vehicles, damage, and road position"
+    },
+    {
+      "id": "exchange",
+      "text": "Exchange names, phone numbers, and insurance details"
+    },
+    {
+      "id": "witness",
+      "text": "Get witness contact details if available"
+    },
+    {
+      "id": "fault",
+      "text": "Do not admit fault on the spot — stick to facts"
+    },
+    {
+      "id": "report",
+      "text": "Report to your insurance company as soon as you can"
+    }
+  ],
+  "hotlineKeywords": [
+    {
+      "hotline": {
+        "label": "Police",
+        "number": "191"
+      },
+      "keywords": [
+        "police",
+        "cop",
+        "law",
+        "191",
+        "crime",
+        "robbery",
+        "theft",
+        "officer"
+      ]
+    },
+    {
+      "hotline": {
+        "label": "Fire Service",
+        "number": "192"
+      },
+      "keywords": [
+        "fire",
+        "burn",
+        "burning",
+        "192",
+        "fire service",
+        "firefighter",
+        "flame"
+      ]
+    },
+    {
+      "hotline": {
+        "label": "Ambulance",
+        "number": "193"
+      },
+      "keywords": [
+        "ambulance",
+        "medical",
+        "injury",
+        "injured",
+        "hospital",
+        "193",
+        "ems",
+        "health",
+        "paramedic",
+        "first aid"
+      ]
+    }
+  ],
+  "emergencyContactTypes": [
+    "Police",
+    "Ambulance",
+    "Towing services",
+    "Insurance hotline",
+    "Family emergency contacts"
+  ],
+  "essentialsChecklist": [
+    "Spare tire",
+    "Tire inflator",
+    "Jack and wrench",
+    "Jumper cables",
+    "Flashlight",
+    "First aid kit",
+    "Reflective triangle",
+    "Phone charger",
+    "Water",
+    "Gloves",
+    "Fire extinguisher",
+    "Tow rope",
+    "Power bank"
+  ],
+  "criticalGuideIds": [
+    "flat-tire",
+    "overheating",
+    "dead-battery",
+    "brake-failure",
+    "blowout",
+    "fire"
+  ]
+}
