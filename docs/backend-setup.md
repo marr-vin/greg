@@ -1,5 +1,7 @@
 # Setting up the GREG backend
 
+> **Do not run this migration on GREG's existing Supabase project.** That project was found after this was written and already has its own tables. This branch must be adapted to it first. See `docs/live-supabase.md`.
+
 This backend is **new code**. It uses the recovered rules and schema, but it is not the lost original server. It has been tested on a plain Postgres 16 database, not yet on a live Supabase project.
 
 ## 1. Create the database
@@ -51,7 +53,7 @@ Every method throws an `Error` whose message can be shown to the user, although 
 | Rule | Current setting | Where to change it |
 | --- | --- | --- |
 | Overdue | Date or mileage limit reached, whichever comes first | `vehicle_vitals_status` view |
-| Due soon | 30 days or 1,000 km before the limit. **Assumed: the original values are lost** | `due_soon_days`, `due_soon_km` in `maintenance_components` |
+| Due soon | 30 days or 1,000 km before the limit. **Assumed. The original values have since been found** in `docs/live-supabase.md` and are not applied here yet | `due_soon_days`, `due_soon_km` in `maintenance_components` |
 | Driving habits | Saved, but they do not shorten intervals. **The original adjustments are lost** | Not built |
 | Hidden for electric cars | Engine oil, timing belt, air filter, fuel filter, spark plugs | `excluded_fuel_types` |
 | Hidden for diesel cars | Spark plugs | `excluded_fuel_types` |

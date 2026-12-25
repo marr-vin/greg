@@ -1,3 +1,5 @@
+-- DO NOT RUN on GREG's existing Supabase project: it already has its own tables.
+-- See docs/live-supabase.md. This draft must be adapted first.
 -- GREG backend for Supabase. New code, based on the July 2026 schema and the
 -- rules recovered from the web build. Distances are km, fuel is litres.
 -- Uses plain CREATE statements on purpose: if a table already exists the whole
