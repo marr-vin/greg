@@ -4,15 +4,18 @@ Car maintenance and diagnostics app. The target is the **mobile app** (Expo / Re
 
 ## Read this first
 
-- **The original server code is lost.** There is no `server/index.js` here and no running API. What exists is the recovered data logic, rules and database schema.
+- **The original server code is lost.** There is no `server/index.js` here. A **new** Supabase backend replaces it: see `docs/backend-setup.md`.
 - **The original mobile source is lost too**, including `VitalsScreen.tsx`, which probably held the inspection guidance.
-- The logic in `backend/src` was recovered from the compiled web build. It behaves identically, including its known defects, which are marked `DEFECT` in the code.
+- `greg-service.js` and `catalogue.js` in `backend/src` were recovered from the compiled web build. They behave identically, including known defects, which are marked `DEFECT` in the code. The new backend fixes those defects.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `backend/src/greg-service.js` | Vehicles, service history, tasks, fuel logs, fuel prediction, VIN lookup, nearby places |
+| `supabase/migrations/` | **New.** Database, access rules and due-date calculation for Supabase |
+| `backend/src/supabase-service.js` | **New.** The service the mobile app should use |
+| `docs/backend-setup.md` | **New.** How to set up and use the backend |
+| `backend/src/greg-service.js` | Original web logic: vehicles, service history, tasks, fuel logs, fuel prediction, VIN lookup, nearby places |
 | `backend/src/catalogue.js` | Due-item ordering, guide and hotline search, new-vehicle set-up, points |
 | `backend/data/greg-rules.json` | 17 service intervals, 19 emergency guides, hotlines, checklists, vehicle presets |
 | `backend/db/schema.sql` | July 2026 server database: 12 tables, structure only |
@@ -34,7 +37,7 @@ npm test
 - Put the new app in a `frontend/` folder.
 - Work on a branch and open a pull request into `main`.
 - Do not reuse the old web design in `reference/web-app`. New design references are coming.
-- `greg-service.js` needs a storage object with synchronous `getItem` and `setItem`. React Native's AsyncStorage is asynchronous, so it cannot be passed in directly.
+- Use `supabase-service.js` for data. `greg-service.js` is the old web logic, kept for reference and shared lookups.
 - `catalogue.js` reads its data with Node's file system. In React Native, import `backend/data/greg-rules.json` directly instead.
 
 ## Not included, on purpose
