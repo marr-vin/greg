@@ -20,6 +20,10 @@ Car maintenance and diagnostics app. The target is the **mobile app** (Expo / Re
 | `docs/mobile-source-fragments.md` | Surviving lines of the mobile code |
 | `reference/` | Original configuration, images and the compiled web build. Reference only |
 
+## Original Supabase backend
+
+The mobile app's own database still exists. Its structure, vehicle catalogue, Ghana emergency guides and original due calculation are recorded in `docs/live-supabase.md`.
+
 ## Run the tests
 
 Needs Node 20 or later. There is nothing to install.

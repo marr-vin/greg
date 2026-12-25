@@ -1,0 +1,1917 @@
+{
+  "_source": "Exported read-only from GREG's live Supabase database on 25 December 2026.",
+  "makes": [
+    {
+      "name": "Arc Ride",
+      "models": [
+        {
+          "model": "Panther",
+          "year_to": 2024,
+          "year_from": 2022,
+          "ghana_tier": 1,
+          "default_engine": "Electric Motor",
+          "default_fuel_type": "Electric",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "Ghana"
+    },
+    {
+      "name": "Ashok Leyland",
+      "models": null,
+      "ghana_market": true,
+      "country_of_origin": "India"
+    },
+    {
+      "name": "Audi",
+      "models": null,
+      "ghana_market": true,
+      "country_of_origin": "Germany"
+    },
+    {
+      "name": "BMW",
+      "models": [
+        {
+          "model": "X1",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 1,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "X6",
+          "year_to": 2024,
+          "year_from": 2009,
+          "ghana_tier": 1,
+          "default_engine": "3.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "3 Series",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 2,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "5 Series",
+          "year_to": 2024,
+          "year_from": 2017,
+          "ghana_tier": 2,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "X3",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 2,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "X5",
+          "year_to": 2024,
+          "year_from": 2014,
+          "ghana_tier": 2,
+          "default_engine": "3.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "7 Series",
+          "year_to": 2024,
+          "year_from": 2016,
+          "ghana_tier": 3,
+          "default_engine": "3.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "i4",
+          "year_to": 2024,
+          "year_from": 2021,
+          "ghana_tier": 3,
+          "default_engine": "Electric Motor",
+          "default_fuel_type": "Electric",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "Germany"
+    },
+    {
+      "name": "Changan",
+      "models": [
+        {
+          "model": "Alsvin",
+          "year_to": 2024,
+          "year_from": 2020,
+          "ghana_tier": 1,
+          "default_engine": "1.4L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "CS35 Plus",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 1,
+          "default_engine": "1.4L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Hunter",
+          "year_to": 2024,
+          "year_from": 2022,
+          "ghana_tier": 1,
+          "default_engine": "2.0L Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "China"
+    },
+    {
+      "name": "Chery",
+      "models": [
+        {
+          "model": "Tiggo 4",
+          "year_to": 2024,
+          "year_from": 2017,
+          "ghana_tier": 2,
+          "default_engine": "1.5L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Tiggo 7",
+          "year_to": 2024,
+          "year_from": 2016,
+          "ghana_tier": 2,
+          "default_engine": "1.5L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Tiggo 8",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 2,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "China"
+    },
+    {
+      "name": "Chevrolet",
+      "models": [
+        {
+          "model": "Captiva",
+          "year_to": 2018,
+          "year_from": 2006,
+          "ghana_tier": 1,
+          "default_engine": "2.4L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "N400",
+          "year_to": 2024,
+          "year_from": 2020,
+          "ghana_tier": 1,
+          "default_engine": "1.2L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Trailblazer",
+          "year_to": 2024,
+          "year_from": 2012,
+          "ghana_tier": 1,
+          "default_engine": "2.8L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Equinox",
+          "year_to": 2024,
+          "year_from": 2017,
+          "ghana_tier": 2,
+          "default_engine": "1.5L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "USA"
+    },
+    {
+      "name": "CitroÃ«n",
+      "models": null,
+      "ghana_market": true,
+      "country_of_origin": "France"
+    },
+    {
+      "name": "Dodge",
+      "models": null,
+      "ghana_market": false,
+      "country_of_origin": "USA"
+    },
+    {
+      "name": "Ford",
+      "models": null,
+      "ghana_market": false,
+      "country_of_origin": "USA"
+    },
+    {
+      "name": "Geely",
+      "models": null,
+      "ghana_market": true,
+      "country_of_origin": "China"
+    },
+    {
+      "name": "GWM",
+      "models": [
+        {
+          "model": "Poer",
+          "year_to": 2024,
+          "year_from": 2020,
+          "ghana_tier": 1,
+          "default_engine": "2.0L Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Tank 300",
+          "year_to": 2024,
+          "year_from": 2021,
+          "ghana_tier": 1,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "China"
+    },
+    {
+      "name": "Honda",
+      "models": [
+        {
+          "model": "City",
+          "year_to": 2024,
+          "year_from": 2002,
+          "ghana_tier": 1,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Civic",
+          "year_to": 2024,
+          "year_from": 2016,
+          "ghana_tier": 1,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Jazz",
+          "year_to": 2023,
+          "year_from": 2002,
+          "ghana_tier": 1,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Vezel",
+          "year_to": 2024,
+          "year_from": 2013,
+          "ghana_tier": 1,
+          "default_engine": "1.5L I4 Hybrid",
+          "default_fuel_type": "Hybrid",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Accord",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 2,
+          "default_engine": "1.5L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "CR-V",
+          "year_to": 2024,
+          "year_from": 2017,
+          "ghana_tier": 2,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Hybrid",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Fit",
+          "year_to": 2022,
+          "year_from": 2014,
+          "ghana_tier": 2,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Freed",
+          "year_to": 2024,
+          "year_from": 2008,
+          "ghana_tier": 2,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "HR-V",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 2,
+          "default_engine": "1.8L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Pilot",
+          "year_to": 2024,
+          "year_from": 2019,
+          "ghana_tier": 2,
+          "default_engine": "3.5L V6",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Stepwgn",
+          "year_to": 2024,
+          "year_from": 1996,
+          "ghana_tier": 2,
+          "default_engine": "1.5L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Stream",
+          "year_to": 2014,
+          "year_from": 2000,
+          "ghana_tier": 2,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "Japan"
+    },
+    {
+      "name": "Hyundai",
+      "models": [
+        {
+          "model": "Accent",
+          "year_to": 2024,
+          "year_from": 2010,
+          "ghana_tier": 1,
+          "default_engine": "1.4L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Creta",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 1,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Getz",
+          "year_to": 2011,
+          "year_from": 2002,
+          "ghana_tier": 1,
+          "default_engine": "1.4L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Grand i10",
+          "year_to": 2024,
+          "year_from": 2013,
+          "ghana_tier": 1,
+          "default_engine": "1.2L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "H-100",
+          "year_to": 2024,
+          "year_from": 2004,
+          "ghana_tier": 1,
+          "default_engine": "2.5L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "i10",
+          "year_to": 2024,
+          "year_from": 2008,
+          "ghana_tier": 1,
+          "default_engine": "1.0L I3",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Elantra",
+          "year_to": 2024,
+          "year_from": 2016,
+          "ghana_tier": 2,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Ioniq 5",
+          "year_to": 2024,
+          "year_from": 2021,
+          "ghana_tier": 2,
+          "default_engine": "Electric Motor",
+          "default_fuel_type": "Electric",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Ioniq 6",
+          "year_to": 2024,
+          "year_from": 2022,
+          "ghana_tier": 2,
+          "default_engine": "Electric Motor",
+          "default_fuel_type": "Electric",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Kona",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 2,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Palisade",
+          "year_to": 2024,
+          "year_from": 2020,
+          "ghana_tier": 2,
+          "default_engine": "3.8L V6",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Santa Fe",
+          "year_to": 2024,
+          "year_from": 2013,
+          "ghana_tier": 2,
+          "default_engine": "2.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Sonata",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 2,
+          "default_engine": "2.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Starex",
+          "year_to": 2024,
+          "year_from": 2007,
+          "ghana_tier": 2,
+          "default_engine": "2.5L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Tucson",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 2,
+          "default_engine": "2.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Venue",
+          "year_to": 2024,
+          "year_from": 2019,
+          "ghana_tier": 2,
+          "default_engine": "1.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "South Korea"
+    },
+    {
+      "name": "Isuzu",
+      "models": [
+        {
+          "model": "D-Max",
+          "year_to": 2024,
+          "year_from": 2007,
+          "ghana_tier": 1,
+          "default_engine": "1.9L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "MU-X",
+          "year_to": 2024,
+          "year_from": 2013,
+          "ghana_tier": 2,
+          "default_engine": "1.9L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "Japan"
+    },
+    {
+      "name": "JAC",
+      "models": [
+        {
+          "model": "T6",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 1,
+          "default_engine": "2.0L Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "T8",
+          "year_to": 2024,
+          "year_from": 2019,
+          "ghana_tier": 2,
+          "default_engine": "2.0L Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "China"
+    },
+    {
+      "name": "Jaguar",
+      "models": [
+        {
+          "model": "F-Pace",
+          "year_to": 2024,
+          "year_from": 2017,
+          "ghana_tier": 1,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "XF",
+          "year_to": 2024,
+          "year_from": 2016,
+          "ghana_tier": 2,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "UK"
+    },
+    {
+      "name": "Jeep",
+      "models": null,
+      "ghana_market": false,
+      "country_of_origin": "USA"
+    },
+    {
+      "name": "KAMA",
+      "models": null,
+      "ghana_market": true,
+      "country_of_origin": "Russia"
+    },
+    {
+      "name": "Kantanka",
+      "models": [
+        {
+          "model": "Amoanimaa",
+          "year_to": 2022,
+          "year_from": 2016,
+          "ghana_tier": 1,
+          "default_engine": "1.4L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Amoanimaa EV",
+          "year_to": 2024,
+          "year_from": 2020,
+          "ghana_tier": 1,
+          "default_engine": "Electric Motor",
+          "default_fuel_type": "Electric",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "K71",
+          "year_to": 2024,
+          "year_from": 2019,
+          "ghana_tier": 1,
+          "default_engine": "1.6L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "K71 Pro",
+          "year_to": 2024,
+          "year_from": 2021,
+          "ghana_tier": 1,
+          "default_engine": "1.6L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Mensah",
+          "year_to": 2023,
+          "year_from": 2018,
+          "ghana_tier": 1,
+          "default_engine": "1.6L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Nkunimdie",
+          "year_to": 2024,
+          "year_from": 2021,
+          "ghana_tier": 1,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Obrempong",
+          "year_to": 2024,
+          "year_from": 2019,
+          "ghana_tier": 1,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Omama",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 1,
+          "default_engine": "2.8L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Omama Hardbody",
+          "year_to": 2024,
+          "year_from": 2020,
+          "ghana_tier": 1,
+          "default_engine": "2.8L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Onantefo",
+          "year_to": 2024,
+          "year_from": 2017,
+          "ghana_tier": 1,
+          "default_engine": "2.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Opasuo",
+          "year_to": 2024,
+          "year_from": 2022,
+          "ghana_tier": 1,
+          "default_engine": "1.6L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Otumfuo",
+          "year_to": 2024,
+          "year_from": 2022,
+          "ghana_tier": 1,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "Ghana"
+    },
+    {
+      "name": "Kia",
+      "models": [
+        {
+          "model": "Bongo",
+          "year_to": 2024,
+          "year_from": 2012,
+          "ghana_tier": 1,
+          "default_engine": "2.5L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Cerato",
+          "year_to": 2024,
+          "year_from": 2009,
+          "ghana_tier": 1,
+          "default_engine": "1.6L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "K2700",
+          "year_to": 2024,
+          "year_from": 2005,
+          "ghana_tier": 1,
+          "default_engine": "2.7L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "K3000S",
+          "year_to": 2024,
+          "year_from": 2005,
+          "ghana_tier": 1,
+          "default_engine": "3.0L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Picanto",
+          "year_to": 2024,
+          "year_from": 2004,
+          "ghana_tier": 1,
+          "default_engine": "1.0L I3",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Rio",
+          "year_to": 2024,
+          "year_from": 2011,
+          "ghana_tier": 1,
+          "default_engine": "1.4L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "EV6",
+          "year_to": 2024,
+          "year_from": 2022,
+          "ghana_tier": 2,
+          "default_engine": "Electric Motor",
+          "default_fuel_type": "Electric",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "K5",
+          "year_to": 2024,
+          "year_from": 2020,
+          "ghana_tier": 2,
+          "default_engine": "1.6L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Seltos",
+          "year_to": 2024,
+          "year_from": 2019,
+          "ghana_tier": 2,
+          "default_engine": "1.6L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Sorento",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 2,
+          "default_engine": "1.6L Turbo",
+          "default_fuel_type": "Hybrid",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Soul",
+          "year_to": 2024,
+          "year_from": 2014,
+          "ghana_tier": 2,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Sportage",
+          "year_to": 2024,
+          "year_from": 2016,
+          "ghana_tier": 2,
+          "default_engine": "2.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Telluride",
+          "year_to": 2024,
+          "year_from": 2020,
+          "ghana_tier": 2,
+          "default_engine": "3.8L V6",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "South Korea"
+    },
+    {
+      "name": "Land Rover",
+      "models": [
+        {
+          "model": "Range Rover Sport",
+          "year_to": 2024,
+          "year_from": 2014,
+          "ghana_tier": 1,
+          "default_engine": "3.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Defender",
+          "year_to": 2024,
+          "year_from": 2020,
+          "ghana_tier": 2,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Discovery",
+          "year_to": 2024,
+          "year_from": 2017,
+          "ghana_tier": 2,
+          "default_engine": "3.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Range Rover",
+          "year_to": 2024,
+          "year_from": 2013,
+          "ghana_tier": 2,
+          "default_engine": "3.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "UK"
+    },
+    {
+      "name": "Lexus",
+      "models": null,
+      "ghana_market": true,
+      "country_of_origin": "Japan"
+    },
+    {
+      "name": "Mahindra",
+      "models": [
+        {
+          "model": "Pik Up",
+          "year_to": 2022,
+          "year_from": 2008,
+          "ghana_tier": 2,
+          "default_engine": "2.5L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Scorpio",
+          "year_to": 2024,
+          "year_from": 2002,
+          "ghana_tier": 2,
+          "default_engine": "2.2L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Thar",
+          "year_to": 2024,
+          "year_from": 2010,
+          "ghana_tier": 2,
+          "default_engine": "2.2L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "India"
+    },
+    {
+      "name": "Mazda",
+      "models": null,
+      "ghana_market": false,
+      "country_of_origin": "Japan"
+    },
+    {
+      "name": "Mercedes-Benz",
+      "models": [
+        {
+          "model": "G-Class",
+          "year_to": 2024,
+          "year_from": 2012,
+          "ghana_tier": 1,
+          "default_engine": "4.0L Twin-Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "GLB",
+          "year_to": 2024,
+          "year_from": 2019,
+          "ghana_tier": 1,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "GLS",
+          "year_to": 2024,
+          "year_from": 2013,
+          "ghana_tier": 1,
+          "default_engine": "3.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "C-Class",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 2,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "E-Class",
+          "year_to": 2024,
+          "year_from": 2016,
+          "ghana_tier": 2,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "GLA",
+          "year_to": 2024,
+          "year_from": 2014,
+          "ghana_tier": 2,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "GLC",
+          "year_to": 2024,
+          "year_from": 2016,
+          "ghana_tier": 2,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "GLE",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 2,
+          "default_engine": "3.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Sprinter",
+          "year_to": 2024,
+          "year_from": 2006,
+          "ghana_tier": 2,
+          "default_engine": "2.1L Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "S-Class",
+          "year_to": 2024,
+          "year_from": 2014,
+          "ghana_tier": 3,
+          "default_engine": "3.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "Germany"
+    },
+    {
+      "name": "MG",
+      "models": [
+        {
+          "model": "MG5",
+          "year_to": 2024,
+          "year_from": 2020,
+          "ghana_tier": 1,
+          "default_engine": "Electric Motor",
+          "default_fuel_type": "Electric",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "ZS",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 1,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "RX5",
+          "year_to": 2024,
+          "year_from": 2016,
+          "ghana_tier": 2,
+          "default_engine": "1.5L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "T60",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 2,
+          "default_engine": "1.9L Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "UK"
+    },
+    {
+      "name": "Mitsubishi",
+      "models": [
+        {
+          "model": "L200",
+          "year_to": 2024,
+          "year_from": 2006,
+          "ghana_tier": 1,
+          "default_engine": "2.5L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Outlander",
+          "year_to": 2024,
+          "year_from": 2013,
+          "ghana_tier": 1,
+          "default_engine": "2.4L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Pajero",
+          "year_to": 2024,
+          "year_from": 2006,
+          "ghana_tier": 1,
+          "default_engine": "3.2L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Pajero Sport",
+          "year_to": 2024,
+          "year_from": 2016,
+          "ghana_tier": 1,
+          "default_engine": "2.4L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "ASX",
+          "year_to": 2024,
+          "year_from": 2010,
+          "ghana_tier": 2,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Eclipse Cross",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 2,
+          "default_engine": "1.5L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "Japan"
+    },
+    {
+      "name": "Nissan",
+      "models": [
+        {
+          "model": "Kicks",
+          "year_to": 2024,
+          "year_from": 2017,
+          "ghana_tier": 1,
+          "default_engine": "1.6L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Navara",
+          "year_to": 2024,
+          "year_from": 2005,
+          "ghana_tier": 1,
+          "default_engine": "2.5L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Patrol",
+          "year_to": 2024,
+          "year_from": 2010,
+          "ghana_tier": 1,
+          "default_engine": "4.0L V6",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Qashqai",
+          "year_to": 2024,
+          "year_from": 2014,
+          "ghana_tier": 1,
+          "default_engine": "1.2L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Sunny",
+          "year_to": 2020,
+          "year_from": 2011,
+          "ghana_tier": 1,
+          "default_engine": "1.6L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Terra",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 1,
+          "default_engine": "2.5L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "X-Trail",
+          "year_to": 2024,
+          "year_from": 2007,
+          "ghana_tier": 1,
+          "default_engine": "2.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Altima",
+          "year_to": 2024,
+          "year_from": 2013,
+          "ghana_tier": 2,
+          "default_engine": "2.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Hardbody",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 2,
+          "default_engine": "2.5L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Juke",
+          "year_to": 2022,
+          "year_from": 2010,
+          "ghana_tier": 2,
+          "default_engine": "1.6L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Leaf",
+          "year_to": 2024,
+          "year_from": 2011,
+          "ghana_tier": 2,
+          "default_engine": "Electric Motor",
+          "default_fuel_type": "Electric",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Micra",
+          "year_to": 2022,
+          "year_from": 2010,
+          "ghana_tier": 2,
+          "default_engine": "1.2L I3",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Rogue",
+          "year_to": 2024,
+          "year_from": 2014,
+          "ghana_tier": 2,
+          "default_engine": "1.5L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Urvan",
+          "year_to": 2024,
+          "year_from": 2001,
+          "ghana_tier": 2,
+          "default_engine": "2.5L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "Japan"
+    },
+    {
+      "name": "Peugeot",
+      "models": [
+        {
+          "model": "2008",
+          "year_to": 2024,
+          "year_from": 2014,
+          "ghana_tier": 1,
+          "default_engine": "1.2L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "3008",
+          "year_to": 2024,
+          "year_from": 2017,
+          "ghana_tier": 1,
+          "default_engine": "1.6L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "301",
+          "year_to": 2024,
+          "year_from": 2012,
+          "ghana_tier": 1,
+          "default_engine": "1.6L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Landtrek",
+          "year_to": 2024,
+          "year_from": 2020,
+          "ghana_tier": 1,
+          "default_engine": "1.9L Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "5008",
+          "year_to": 2024,
+          "year_from": 2017,
+          "ghana_tier": 2,
+          "default_engine": "1.6L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "France"
+    },
+    {
+      "name": "Porsche",
+      "models": null,
+      "ghana_market": false,
+      "country_of_origin": "Germany"
+    },
+    {
+      "name": "Ram",
+      "models": null,
+      "ghana_market": false,
+      "country_of_origin": "USA"
+    },
+    {
+      "name": "Renault",
+      "models": [
+        {
+          "model": "Duster",
+          "year_to": 2024,
+          "year_from": 2010,
+          "ghana_tier": 1,
+          "default_engine": "1.3L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Kwid",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 1,
+          "default_engine": "1.0L I3",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Captur",
+          "year_to": 2024,
+          "year_from": 2013,
+          "ghana_tier": 2,
+          "default_engine": "1.3L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Koleos",
+          "year_to": 2024,
+          "year_from": 2017,
+          "ghana_tier": 2,
+          "default_engine": "2.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "France"
+    },
+    {
+      "name": "Subaru",
+      "models": null,
+      "ghana_market": false,
+      "country_of_origin": "Japan"
+    },
+    {
+      "name": "Suzuki",
+      "models": [
+        {
+          "model": "Alto",
+          "year_to": 2024,
+          "year_from": 2000,
+          "ghana_tier": 1,
+          "default_engine": "0.8L I3",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Baleno",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 1,
+          "default_engine": "1.2L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Celerio",
+          "year_to": 2024,
+          "year_from": 2014,
+          "ghana_tier": 1,
+          "default_engine": "1.0L I3",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Dzire",
+          "year_to": 2024,
+          "year_from": 2008,
+          "ghana_tier": 1,
+          "default_engine": "1.2L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Ertiga",
+          "year_to": 2024,
+          "year_from": 2012,
+          "ghana_tier": 1,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Fronx",
+          "year_to": 2024,
+          "year_from": 2023,
+          "ghana_tier": 1,
+          "default_engine": "1.2L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Grand Vitara",
+          "year_to": 2015,
+          "year_from": 2005,
+          "ghana_tier": 1,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Jimny",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 1,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "S-Presso",
+          "year_to": 2024,
+          "year_from": 2019,
+          "ghana_tier": 1,
+          "default_engine": "1.0L I3",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Swift",
+          "year_to": 2024,
+          "year_from": 2005,
+          "ghana_tier": 1,
+          "default_engine": "1.2L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Vitara",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 1,
+          "default_engine": "1.4L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "Japan"
+    },
+    {
+      "name": "Tata",
+      "models": [
+        {
+          "model": "Xenon",
+          "year_to": 2016,
+          "year_from": 2007,
+          "ghana_tier": 1,
+          "default_engine": "2.2L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Harrier",
+          "year_to": 2024,
+          "year_from": 2019,
+          "ghana_tier": 2,
+          "default_engine": "2.0L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "India"
+    },
+    {
+      "name": "Tesla",
+      "models": null,
+      "ghana_market": false,
+      "country_of_origin": "USA"
+    },
+    {
+      "name": "Toyota",
+      "models": [
+        {
+          "model": "Allion",
+          "year_to": 2021,
+          "year_from": 2001,
+          "ghana_tier": 1,
+          "default_engine": "1.8L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Belta",
+          "year_to": 2012,
+          "year_from": 2005,
+          "ghana_tier": 1,
+          "default_engine": "1.0L I3",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Corolla",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 1,
+          "default_engine": "1.8L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Corolla Axio",
+          "year_to": 2020,
+          "year_from": 2006,
+          "ghana_tier": 1,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Corolla Cross",
+          "year_to": 2024,
+          "year_from": 2021,
+          "ghana_tier": 1,
+          "default_engine": "1.8L I4 Hybrid",
+          "default_fuel_type": "Hybrid",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Corolla Fielder",
+          "year_to": 2020,
+          "year_from": 2006,
+          "ghana_tier": 1,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Fortuner",
+          "year_to": 2024,
+          "year_from": 2012,
+          "ghana_tier": 1,
+          "default_engine": "2.8L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "HiAce",
+          "year_to": 2024,
+          "year_from": 2005,
+          "ghana_tier": 1,
+          "default_engine": "2.7L I4",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Hilux",
+          "year_to": 2024,
+          "year_from": 2010,
+          "ghana_tier": 1,
+          "default_engine": "2.8L I4 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Land Cruiser",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 1,
+          "default_engine": "4.5L V8 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Land Cruiser Prado",
+          "year_to": 2024,
+          "year_from": 2010,
+          "ghana_tier": 1,
+          "default_engine": "3.0L V6 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Passo",
+          "year_to": 2022,
+          "year_from": 2004,
+          "ghana_tier": 1,
+          "default_engine": "1.0L I3",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Premio",
+          "year_to": 2021,
+          "year_from": 2001,
+          "ghana_tier": 1,
+          "default_engine": "1.8L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Probox",
+          "year_to": 2022,
+          "year_from": 2002,
+          "ghana_tier": 1,
+          "default_engine": "1.3L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Manual"
+        },
+        {
+          "model": "Starlet",
+          "year_to": 2024,
+          "year_from": 2020,
+          "ghana_tier": 1,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Starlet Cross",
+          "year_to": 2024,
+          "year_from": 2021,
+          "ghana_tier": 1,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Urban Cruiser",
+          "year_to": 2024,
+          "year_from": 2020,
+          "ghana_tier": 1,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Vitz",
+          "year_to": 2020,
+          "year_from": 2005,
+          "ghana_tier": 1,
+          "default_engine": "1.0L I3",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Wish",
+          "year_to": 2017,
+          "year_from": 2003,
+          "ghana_tier": 1,
+          "default_engine": "1.8L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "4Runner",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 2,
+          "default_engine": "4.0L V6",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Alphard",
+          "year_to": 2024,
+          "year_from": 2002,
+          "ghana_tier": 2,
+          "default_engine": "2.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Camry",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 2,
+          "default_engine": "2.5L I4",
+          "default_fuel_type": "Hybrid",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Highlander",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 2,
+          "default_engine": "3.5L V6",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Noah",
+          "year_to": 2024,
+          "year_from": 2001,
+          "ghana_tier": 2,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Prius",
+          "year_to": 2024,
+          "year_from": 2016,
+          "ghana_tier": 2,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Hybrid",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "RAV4",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 2,
+          "default_engine": "2.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Rumion",
+          "year_to": 2022,
+          "year_from": 2007,
+          "ghana_tier": 2,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Sienta",
+          "year_to": 2024,
+          "year_from": 2015,
+          "ghana_tier": 2,
+          "default_engine": "1.5L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Tacoma",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 2,
+          "default_engine": "3.5L V6",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Voxy",
+          "year_to": 2024,
+          "year_from": 2001,
+          "ghana_tier": 2,
+          "default_engine": "2.0L I4",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Supra",
+          "year_to": 2024,
+          "year_from": 2019,
+          "ghana_tier": 3,
+          "default_engine": "3.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Tundra",
+          "year_to": 2024,
+          "year_from": 2018,
+          "ghana_tier": 3,
+          "default_engine": "3.5L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "Japan"
+    },
+    {
+      "name": "Volkswagen",
+      "models": [
+        {
+          "model": "Amarok",
+          "year_to": 2024,
+          "year_from": 2010,
+          "ghana_tier": 1,
+          "default_engine": "3.0L V6 Diesel",
+          "default_fuel_type": "Diesel",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Polo",
+          "year_to": 2024,
+          "year_from": 2010,
+          "ghana_tier": 1,
+          "default_engine": "1.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "T-Cross",
+          "year_to": 2024,
+          "year_from": 2019,
+          "ghana_tier": 1,
+          "default_engine": "1.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Teramont",
+          "year_to": 2024,
+          "year_from": 2017,
+          "ghana_tier": 1,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Touareg",
+          "year_to": 2024,
+          "year_from": 2010,
+          "ghana_tier": 1,
+          "default_engine": "3.0L V6",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Golf",
+          "year_to": 2024,
+          "year_from": 2013,
+          "ghana_tier": 2,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Jetta",
+          "year_to": 2024,
+          "year_from": 2011,
+          "ghana_tier": 2,
+          "default_engine": "1.5L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        },
+        {
+          "model": "Tiguan",
+          "year_to": 2024,
+          "year_from": 2017,
+          "ghana_tier": 2,
+          "default_engine": "2.0L Turbo",
+          "default_fuel_type": "Petrol",
+          "default_transmission": "Automatic"
+        }
+      ],
+      "ghana_market": true,
+      "country_of_origin": "Germany"
+    },
+    {
+      "name": "Volvo",
+      "models": null,
+      "ghana_market": false,
+      "country_of_origin": "Sweden"
+    }
+  ]
+}

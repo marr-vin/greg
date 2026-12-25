@@ -1,0 +1,156 @@
+{
+  "_source": "Exported read-only from GREG's live Supabase database on 25 December 2026.",
+  "guides": [
+    {
+      "steps": [],
+      "title": "Ghana Emergency Response Hotlines",
+      "region": "Ghana",
+      "category": "hotlines",
+      "hotlines": [
+        {
+          "id": "police",
+          "label": "Police Emergency Dispatch",
+          "number": "191"
+        },
+        {
+          "id": "fire",
+          "label": "Ghana National Fire Service",
+          "number": "192"
+        },
+        {
+          "id": "ambulance",
+          "label": "National Ambulance Service",
+          "number": "193"
+        },
+        {
+          "id": "roadside",
+          "label": "National Towing & Roadside Assistance",
+          "number": "+233 50 123 4567"
+        }
+      ],
+      "is_active": true,
+      "sort_order": 1,
+      "description": "Toll-free emergency dispatch services across Ghana"
+    },
+    {
+      "steps": [
+        {
+          "step": 1,
+          "action": "Secure the Area",
+          "detail": "Pull over safely if possible, turn on hazard warning flashers, and shut off engine."
+        },
+        {
+          "step": 2,
+          "action": "Check for Injuries",
+          "detail": "Assess yourself and passengers. Call the National Ambulance Service (193) immediately if anyone is injured."
+        },
+        {
+          "step": 3,
+          "action": "Report Incident",
+          "detail": "Dial Police Emergency (191) to request police presence and obtain an official collision report."
+        },
+        {
+          "step": 4,
+          "action": "Exchange Information",
+          "detail": "Collect driver full names, phone contacts, vehicle registration number plates, and motor insurance details."
+        },
+        {
+          "step": 5,
+          "action": "Document Scene & Damages",
+          "detail": "Take high-resolution photos and video of vehicle resting positions, impacts, skid marks, and road signs."
+        },
+        {
+          "step": 6,
+          "action": "Do Not Admit Fault",
+          "detail": "Stick only to objective facts with the other party; let police and insurance adjusters conduct the official investigation."
+        },
+        {
+          "step": 7,
+          "action": "Notify Insurance Provider",
+          "detail": "File a notice of claim with your vehicle insurance company within 24 hours of occurrence."
+        }
+      ],
+      "title": "Accident & Collision Response Protocol",
+      "region": "Ghana",
+      "category": "accident_protocol",
+      "hotlines": [],
+      "is_active": true,
+      "sort_order": 2,
+      "description": "Step-by-step checklist to follow immediately after a road traffic accident in Ghana"
+    },
+    {
+      "steps": [
+        {
+          "item": "Spare Tire & Jack",
+          "detail": "Properly inflated spare tire matching vehicle specifications, wheel lug wrench, and tested scissor or hydraulic jack."
+        },
+        {
+          "item": "Dual Advance Warning Triangles",
+          "detail": "Two reflective red warning triangles (required by Ghana Road Traffic Regulations to place 45m ahead and behind)."
+        },
+        {
+          "item": "Heavy-Duty Booster Jumper Cables",
+          "detail": "High-gauge insulated copper jumper cables for jumpstarting a dead battery."
+        },
+        {
+          "item": "First-Aid Emergency Kit",
+          "detail": "Sterile bandages, gauze, antiseptic wipes, scissors, and medical tape."
+        },
+        {
+          "item": "Dry Chemical Powder Fire Extinguisher",
+          "detail": "1kg or 2kg ABC powder fire extinguisher, securely mounted and within inspection date."
+        },
+        {
+          "item": "Flashlight & High-Vis Vest",
+          "detail": "Rechargeable LED torch with spare batteries and high-visibility reflective vest for night roadside stops."
+        },
+        {
+          "item": "Tire Pressure Gauge",
+          "detail": "Accurate digital or analog pressure gauge to check tire PSI in warm Ghana climate."
+        },
+        {
+          "item": "Reserve Fluids",
+          "detail": "1 Litre bottle of certified motor oil and 1 Litre pre-mixed coolant / distilled water."
+        }
+      ],
+      "title": "Mandatory In-Car Emergency Equipment (Ghana Roads)",
+      "region": "Ghana",
+      "category": "vehicle_essentials",
+      "hotlines": [],
+      "is_active": true,
+      "sort_order": 3,
+      "description": "Recommended safety gear and equipment to carry inside every vehicle in Ghana"
+    },
+    {
+      "steps": [
+        {
+          "step": 1,
+          "action": "Coast Safely to Shoulder",
+          "detail": "Steer steadily toward the hard shoulder or outermost clear lane. Turn hazard flashers on immediately."
+        },
+        {
+          "step": 2,
+          "action": "Position Warning Triangles",
+          "detail": "Place your first triangle at least 45 metres behind the car to give fast-approaching traffic sufficient braking notice."
+        },
+        {
+          "step": 3,
+          "action": "Exit Vehicle to Safety",
+          "detail": "Exit through passenger doors away from moving traffic and stand behind road crash barriers if available."
+        },
+        {
+          "step": 4,
+          "action": "Contact Roadside Assistance",
+          "detail": "Call licensed towing services or emergency assistance (+233 50 123 4567)."
+        }
+      ],
+      "title": "Highway Breakdown & Hazard Procedures",
+      "region": "Ghana",
+      "category": "breakdown_protocol",
+      "hotlines": [],
+      "is_active": true,
+      "sort_order": 4,
+      "description": "What to do if your car stops running on highways (e.g. Accra-Tema Motorway, N1)"
+    }
+  ]
+}
