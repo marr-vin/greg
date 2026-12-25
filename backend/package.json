@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "GREG backend logic, rules and database schema recovered from the existing project files",
+  "description": "GREG backend logic, rules and database schema recovered from the existing project files, plus the new Supabase backend",
   "engines": { "node": ">=20" },
   "exports": {
+    "./supabase": "./src/supabase-service.js",
     "./service": "./src/greg-service.js",
     "./catalogue": "./src/catalogue.js"
   },
-  "scripts": { "test": "node --test" }
+  "scripts": { "test": "node --test test/greg.test.js test/supabase.test.js" }
 }

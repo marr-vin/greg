@@ -56,6 +56,8 @@ The four starting tasks seen were: Check Tire Pressure, Top up Windshield Washer
 
 ## Problems to fix
 
+The upgrade in `supabase/migrations/` addresses 1 (removes the number), 2, 3, 4 and 6 once it is applied.
+
 1. **The towing number in the guides, `+233 50 123 4567`, looks like a placeholder.** Replace it with a verified number before anyone relies on it. Check the other safety and legal claims too.
 2. `last_checked_date` is text in three formats: `99/99/9999`, `yyyy-mm-dd` and `Month yyyy`. The due calculation can fail on some of them.
 3. A service that is overdue by date shows only "Due Soon" when its distance result is also "Due Soon".
