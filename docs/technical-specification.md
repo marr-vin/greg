@@ -208,6 +208,25 @@ A car links to vitals, tasks and fuel logs by `id`. Nothing enforces those links
 - `cars` has no odometer, transmission or driving-habit columns, so this schema predates the current web app.
 - `vehicle_vitals` includes `next_due_date` and `next_due_odometer_km`. The server was therefore designed to store calculated due points.
 
+### Live Supabase database (mobile app)
+
+The mobile app’s database was found on 25 December 2026 and exported read-only. It has 9 tables: `profiles`, `vehicles`, `vehicle_vitals`, `maintenance_history`, `driving_habits`, `tasks`, `catalog_makes`, `catalog_models` and `emergency_guides`. There is no fuel table, so mobile fuel logs were stored elsewhere or never saved.
+
+**Tracked components (18):** `ac_system`, `air_filter`, `alternator_starter`, `battery`, `brake_fluid`, `coolant`, `engine_oil`, `exhaust_emissions`, `fuel_system`, `lights_bulbs`, `safety_airbags`, `spark_plugs`, `steering_suspension`, `timing_system`, `tires`, `transmission_fluid`, `wheel_alignment`, `windshield_wipers`. This list differs from the web app’s 17.
+
+**Original due calculation** (`calculate_vital_status`):
+
+| Status | Distance remaining | Days remaining, if distance is Good |
+| --- | --- | --- |
+| Overdue | Below 0 km | Below 0 |
+| Due | 0 to 499 km | Not used |
+| Due Soon | 500 to 1,499 km | 0 to 6 |
+| Good | 1,500 km or more | 7 or more |
+
+The intervals themselves were passed in by the lost app code, so the mobile intervals are still unknown.
+
+**Inspection answers** are stored in `vehicle_vitals.extra_data`. Saved answers survive for engine oil colour, exhaust, airbags, steering and suspension, and tires. They show the questions asked, but not how answers affected the result.
+
 ## APIs and integrations
 
 ### External services in use
@@ -421,7 +440,7 @@ Because the current app has no server for user data, all of this logic exists on
 | Missing | Why it matters | Where to look |
 | --- | --- | --- |
 | Mobile `src/`, above all `VitalsScreen.tsx` | The rebuild target; holds most of the app’s own logic | `C:\Windows.old\Users\Marvin\greg-native`, then backups, GitHub or another computer |
-| Supabase project schema | Tables, access rules and stored user data | Supabase dashboard |
+| Supabase project schema | Recovered on 25 December 2026; see Live Supabase database | Supabase dashboard |
 | RevenueCat set-up | Products, prices and what `isPro` unlocks | RevenueCat dashboard |
 | Web `server/` | May contain the original due-date and severity calculations | `C:\Windows.old`, same places |
 | Web `src/` | Original names and comments; behaviour is already recovered | Same places |
@@ -455,7 +474,7 @@ Windows normally deletes `Windows.old` automatically some days after an upgrade,
 15. Fuel prices are fixed text presented without a date (`getFuelPrices`).
 16. Badges, day streak, savings and CO₂ are placeholders or arbitrary multipliers.
 17. The brand switches between Greg and LuxAuto.
-18. Clearing browser data erases everything; there is no export or backup. Separately, "Recent Activity" shows the five oldest fuel logs, not the newest (getProfileOverview).
+18. Clearing browser data erases everything; there is no export or backup. Separately, “Recent Activity” shows the five oldest fuel logs, not the newest (getProfileOverview).
 
 ## Unresolved questions
 
@@ -463,7 +482,7 @@ Windows normally deletes `Windows.old` automatically some days after an upgrade,
 2. If it cannot be recovered, may the web build’s rules be used for the mobile app?
 3. Which features should `isPro` unlock, and at what price?
 4. Are the Supabase and RevenueCat projects still active and accessible?
-5. What are the intended “due soon” thresholds? No file found states them.
+5. What service intervals did the mobile app use for its 18 components? The due thresholds are recovered, but the intervals are not.
 6. How should city driving, heavy loads and dusty roads shorten intervals? No file found states this.
 7. Should maintenance tasks return as a tab? The screen existed in July but was not among the September tabs.
 8. Is Ghana the only market? This affects hotlines, currency and fuel prices.
