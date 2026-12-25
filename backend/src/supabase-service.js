@@ -1,11 +1,11 @@
-// GREG data service for the mobile app, backed by Supabase.
-// Same method names as greg-service.js, with its known defects fixed.
+// GREG data service for the mobile app, using GREG's Supabase database
+// after supabase/migrations/20261225220000_greg_upgrade.sql has been applied.
 // Works in React Native and Node. Pass in your own signed-in Supabase client.
 import { createGregService } from './greg-service.js';
 
-const CAR_FIELDS = ['make', 'model', 'year', 'nickname', 'plate', 'odometer', 'fuel_type', 'engine_type', 'transmission_type',
-  'avg_daily_distance', 'drive_environment', 'days_driven_per_week', 'heavy_traffic', 'heavy_loads', 'rough_dusty_roads'];
-const STATUS_ORDER = { overdue: 0, due_soon: 1, ok: 2 };
+const VEHICLE_FIELDS = ['year', 'make', 'model', 'trim', 'engine', 'fuel_type', 'transmission', 'nickname', 'plate', 'odometer', 'image_url'];
+const HABIT_FIELDS = ['avg_daily_km', 'days_driven_per_week', 'driving_type', 'heavy_traffic_freq', 'rough_road_usage', 'heavy_load_usage'];
+const STATUS_ORDER = { Overdue: 0, Due: 1, 'Due Soon': 2, 'No Schedule': 3, Good: 4 };
 
 const pick = (source, fields) => Object.fromEntries(fields.filter((f) => source[f] !== undefined).map((f) => [f, source[f]]));
 
@@ -35,89 +35,132 @@ export function createSupabaseGregService({ supabase, fetchFn = (...args) => fet
   };
 
   const service = {
+    async getProfile() {
+      return one(supabase.from('profiles').select('*'), 'Profile not found. Please sign in again.');
+    },
+
+    /** changes: display_name, notifications_opt_in, active_vehicle_id. The plan can only be changed by the server. */
+    async updateProfile(changes) {
+      const allowed = pick(changes, ['display_name', 'notifications_opt_in', 'active_vehicle_id']);
+      if (allowed.display_name !== undefined) {
+        allowed.display_name = allowed.display_name.trim();
+        if (allowed.display_name.length < 2) throw new Error('Please enter at least 2 characters.');
+      }
+      const { id } = await service.getProfile();
+      return one(supabase.from('profiles').update(allowed).eq('id', id).select('*'), 'Profile not found');
+    },
+
     async getProfileOverview() {
-      const [profiles, cars, tasks, logs, allLogs] = await Promise.all([
-        run(supabase.from('profiles').select('*')),
-        run(supabase.from('cars').select('id')),
-        run(supabase.from('maintenance_tasks').select('id').eq('completed', true)),
+      const [profile, vehicles, tasks, logs, allLogs] = await Promise.all([
+        service.getProfile(),
+        run(supabase.from('vehicles').select('id')),
+        run(supabase.from('tasks').select('id').eq('completed', true)),
         run(supabase.from('fuel_records').select('*').order('created_at', { ascending: false }).limit(5)),
-        run(supabase.from('car_fuel_stats').select('record_count')),
+        run(supabase.from('vehicle_fuel_stats').select('record_count')),
       ]);
       return {
-        user: { id: profiles[0]?.id, name: profiles[0]?.display_name || 'Driver' },
+        user: { id: profile.id, name: profile.display_name || 'Driver' },
+        isPremium: profile.subscription_status === 'premium',
+        activeVehicleId: profile.active_vehicle_id,
         stats: {
           calculationsPerformed: allLogs.reduce((n, row) => n + row.record_count, 0),
-          carsTracked: cars.length,
+          carsTracked: vehicles.length,
           maintenanceTasksCompleted: tasks.length,
           estimatedSavings: tasks.length * 12,
         },
-        recentActivity: logs.map((l) => ({ id: l.id, message: `Logged ${l.distance} km · ${l.fuel_used} L`, created_at: l.created_at })),
+        recentActivity: logs.map((l) => ({ id: l.id, message: `Logged ${l.distance_km} km · ${l.fuel_litres} L`, created_at: l.created_at })),
       };
     },
 
-    async setDisplayName(name) {
-      const { user } = await service.getProfileOverview();
-      return one(supabase.from('profiles').update({ display_name: name.trim() }).eq('id', user.id).select('*'), 'Profile not found');
+    async getVehicles() {
+      return run(supabase.from('vehicles').select('*').order('created_at', { ascending: false }));
     },
 
-    async getCars() {
-      return { cars: await run(supabase.from('cars').select('*').order('created_at', { ascending: false })) };
+    /**
+     * Creates the vehicle, its driving habits and all service records together, and makes it active.
+     * history: { engine_oil: { date: '2026-01-31', odometer: 42000 }, ... }. Missing components start from today.
+     */
+    async createVehicle(details, habits = {}, history = {}) {
+      return run(supabase.rpc('create_vehicle', { p_vehicle: pick(details, VEHICLE_FIELDS), p_habits: pick(habits, HABIT_FIELDS), p_history: history }));
     },
 
-    /** history: { engine_oil: { lastCheckedDate, lastOdometerKm }, ... }. Missing components start from today. */
-    async createCar(input, history = {}) {
-      return { car: await run(supabase.rpc('create_vehicle', { p_car: pick(input, CAR_FIELDS), p_history: history })) };
+    async updateVehicle(id, changes) {
+      return one(supabase.from('vehicles').update(pick(changes, VEHICLE_FIELDS)).eq('id', id).select('*'), 'Vehicle not found');
     },
 
-    async updateCar(id, changes) {
-      return { car: await one(supabase.from('cars').update(pick(changes, CAR_FIELDS)).eq('id', id).select('*'), 'Car not found') };
+    /** Also deletes the vehicle's fuel logs, tasks, habits, vitals and service history. */
+    async deleteVehicle(id) {
+      await one(supabase.from('vehicles').delete().eq('id', id).select('id'), 'Vehicle not found');
     },
 
-    /** Also deletes the car's fuel logs, tasks and service records. */
-    async deleteCar(id) {
-      await one(supabase.from('cars').delete().eq('id', id).select('id'), 'Car not found');
-      return { success: true };
+    async getDrivingHabits(vehicleId) {
+      const [row] = await run(supabase.from('driving_habits').select('*').eq('vehicle_id', vehicleId));
+      return row ?? null;
     },
 
-    async getCarVitals(carId) {
-      const rows = await run(supabase.from('vehicle_vitals_status').select('*').eq('car_id', carId).order('priority', { ascending: true }));
-      const vitals = rows.map((row) => ({ ...row, key: row.vital_key }));
-      const dueItems = vitals.filter((v) => v.status !== 'ok')
+    async saveDrivingHabits(vehicleId, habits) {
+      const row = { vehicle_id: vehicleId, ...pick(habits, HABIT_FIELDS) };
+      const { id } = await service.getProfile();
+      return one(supabase.from('driving_habits').upsert([{ user_id: id, ...row }], { onConflict: 'user_id,vehicle_id' }).select('*'), 'Habits not saved');
+    },
+
+    /** All components that apply to the vehicle, and the ones needing attention, most urgent first. */
+    async getVitals(vehicleId) {
+      const vitals = await run(supabase.from('vehicle_vitals_status').select('*').eq('vehicle_id', vehicleId).order('priority', { ascending: true }));
+      const dueItems = vitals.filter((v) => ['Overdue', 'Due', 'Due Soon'].includes(v.status))
         .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.priority - b.priority);
       return { vitals, dueItems };
     },
 
-    async saveCarVitals(carId, items) {
-      const rows = items.map((item) => {
-        if (!item.lastCheckedDate) throw new Error('Enter a service date.');
-        const km = item.lastOdometerKm === '' || item.lastOdometerKm == null ? NaN : Number(item.lastOdometerKm);
-        if (!Number.isFinite(km) || km < 0) throw new Error('Enter the odometer reading at the time of service.');
-        return { car_id: carId, vital_key: item.vitalKey || item.key, last_checked_date: item.lastCheckedDate, last_odometer_km: km };
-      });
-      await run(supabase.from('vehicle_vitals').upsert(rows, { onConflict: 'car_id,vital_key' }).select('vital_key'));
-      return { success: true };
+    /** Saves inspection answers (extra_data) without changing when the component was last serviced. */
+    async saveInspection(vehicleId, component, answers) {
+      return one(supabase.from('vehicle_vitals').update({ extra_data: answers }).eq('vehicle_id', vehicleId).eq('component', component).select('*'), 'Component not found');
     },
 
-    async getMaintenanceTasks(carId) {
-      return { tasks: await run(supabase.from('maintenance_tasks').select('*').eq('car_id', carId).order('created_at', { ascending: false })) };
+    /** details: service_description, cost, service_provider, notes, receipt_url. */
+    async logService(vehicleId, { component, date, odometer, ...details }) {
+      return run(supabase.rpc('log_service', {
+        p_vehicle_id: vehicleId, p_component: component, p_service_date: date || null,
+        p_odometer: odometer === '' || odometer == null ? null : Math.round(Number(odometer)), p_details: details,
+      }));
     },
 
-    async createMaintenanceTask({ title, due_date, car_id }) {
-      return { task: await one(supabase.from('maintenance_tasks').insert({ title, due_date: due_date || null, car_id }).select('*'), 'Task not saved') };
+    async getServiceHistory(vehicleId) {
+      return run(supabase.from('maintenance_history').select('*').eq('vehicle_id', vehicleId).order('service_date', { ascending: false }));
     },
 
-    async updateMaintenanceTask(id, changes) {
-      const allowed = pick(changes, ['title', 'due_date', 'completed']);
-      return { task: await one(supabase.from('maintenance_tasks').update(allowed).eq('id', id).select('*'), 'Task not found') };
+    /** Makes with their models. onlyGhana limits the list to makes sold in Ghana. */
+    async getCatalogue({ onlyGhana = false } = {}) {
+      const query = supabase.from('catalog_makes').select('*');
+      const [makes, models] = await Promise.all([
+        run((onlyGhana ? query.eq('ghana_market', true) : query).order('name', { ascending: true })),
+        run(supabase.from('catalog_models').select('*').order('model', { ascending: true })),
+      ]);
+      return makes.map((make) => ({ ...make, models: models.filter((m) => m.make_id === make.id).sort((a, b) => a.ghana_tier - b.ghana_tier) }));
     },
 
-    async deleteMaintenanceTask(id) {
-      await one(supabase.from('maintenance_tasks').delete().eq('id', id).select('id'), 'Task not found');
-      return { success: true };
+    async getEmergencyGuides() {
+      return run(supabase.from('emergency_guides').select('*').eq('is_active', true).order('sort_order', { ascending: true }));
     },
 
-    async getFuelStats(carId) {
-      const [row] = await run(supabase.from('car_fuel_stats').select('*').eq('car_id', carId));
+    async getTasks(vehicleId) {
+      return run(supabase.from('tasks').select('*').eq('vehicle_id', vehicleId).order('created_at', { ascending: false }));
+    },
+
+    async createTask(vehicleId, { title, due_date }) {
+      return one(supabase.from('tasks').insert({ vehicle_id: vehicleId, title, due_date: due_date || null }).select('*'), 'Task not saved');
+    },
+
+    async updateTask(id, changes) {
+      return one(supabase.from('tasks').update(pick(changes, ['title', 'due_date', 'completed'])).eq('id', id).select('*'), 'Task not found');
+    },
+
+    async deleteTask(id) {
+      await one(supabase.from('tasks').delete().eq('id', id).select('id'), 'Task not found');
+    },
+
+    async getFuelStats(vehicleId) {
+      const [row] = await run(supabase.from('vehicle_fuel_stats').select('*').eq('vehicle_id', vehicleId));
       return {
         recordCount: row?.record_count ?? 0,
         totalDistance: Number(row?.total_distance ?? 0),
@@ -126,30 +169,30 @@ export function createSupabaseGregService({ supabase, fetchFn = (...args) => fet
       };
     },
 
-    async getFuelRecords(carId) {
+    async getFuelRecords(vehicleId) {
       const [records, stats] = await Promise.all([
-        run(supabase.from('fuel_records').select('*').eq('car_id', carId).order('created_at', { ascending: false })),
-        service.getFuelStats(carId),
+        run(supabase.from('fuel_records').select('*').eq('vehicle_id', vehicleId).order('created_at', { ascending: false })),
+        service.getFuelStats(vehicleId),
       ]);
       return { records, stats };
     },
 
-    async addFuelRecord(carId, input) {
-      const row = { car_id: carId, distance: positive(input.distance, 'Distance'), fuel_used: positive(input.fuel_used, 'Fuel used'), notes: input.notes || '' };
+    async addFuelRecord(vehicleId, input) {
+      const row = { vehicle_id: vehicleId, distance_km: positive(input.distance_km, 'Distance'), fuel_litres: positive(input.fuel_litres, 'Fuel used'), notes: input.notes || '' };
       const record = await one(supabase.from('fuel_records').insert(row).select('*'), 'Fuel log not saved');
-      return { record, stats: await service.getFuelStats(carId) };
+      return { record, stats: await service.getFuelStats(vehicleId) };
     },
 
-    async deleteFuelRecord(carId, recordId) {
-      await one(supabase.from('fuel_records').delete().eq('id', recordId).eq('car_id', carId).select('id'), 'Fuel log not found');
-      return { success: true, stats: await service.getFuelStats(carId) };
+    async deleteFuelRecord(vehicleId, recordId) {
+      await one(supabase.from('fuel_records').delete().eq('id', recordId).eq('vehicle_id', vehicleId).select('id'), 'Fuel log not found');
+      return { stats: await service.getFuelStats(vehicleId) };
     },
 
     /** Same formula and confidence levels as the original. */
-    async predictFuel(carId, input) {
-      const distance = positive(input.distance, 'Trip distance');
-      const stats = await service.getFuelStats(carId);
-      const trip = { from: input.from_label, to: input.to_label, distance };
+    async predictFuel(vehicleId, input) {
+      const distance = positive(input.distance_km, 'Trip distance');
+      const stats = await service.getFuelStats(vehicleId);
+      const trip = { from: input.from, to: input.to, distance_km: distance };
       if (stats.recordCount < 2) {
         return { trip, prediction: { predictedFuel: null, message: 'Log at least 2 fuel entries to enable predictions.', confidence: 'none' } };
       }
@@ -162,17 +205,6 @@ export function createSupabaseGregService({ supabase, fetchFn = (...args) => fet
           confidence: stats.recordCount >= 5 ? 'high' : 'medium',
         },
       };
-    },
-
-    async getNotificationPreference() {
-      const [profile] = await run(supabase.from('profiles').select('*'));
-      return { notificationsOptIn: profile?.notifications_opt_in ?? false };
-    },
-
-    async setNotificationPreference(value) {
-      const { user } = await service.getProfileOverview();
-      await one(supabase.from('profiles').update({ notifications_opt_in: Boolean(value) }).eq('id', user.id).select('id'), 'Profile not found');
-      return { success: true };
     },
 
     async decodeVin(vin) {

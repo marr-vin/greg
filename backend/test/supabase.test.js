@@ -12,114 +12,167 @@ const ALICE = '00000000-0000-4000-8000-00000000000a';
 const BOB = '00000000-0000-4000-8000-00000000000b';
 const as = (user, fetchFn) => createSupabaseGregService({ supabase: createPsqlClient(db, user), fetchFn });
 const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
-const newCar = async (service, extra = {}, history) => (await service.createCar({ make: 'Toyota', model: 'Corolla', year: 2020, odometer: 50000, ...extra }, history)).car;
-const vital = async (service, id, key) => (await service.getCarVitals(id)).vitals.find((v) => v.key === key);
+const OLD = '10000000-0000-4000-8000-000000000001';
+const newVehicle = (service, extra = {}, history) => service.createVehicle({ make: 'Toyota', model: 'Corolla', year: 2020, odometer: 50000, ...extra }, {}, history);
+const vital = async (service, id, key) => (await service.getVitals(id)).vitals.find((v) => v.component === key);
+const file = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const dump = () => psql(db, `select json_build_array((select json_agg(v order by component) from (select id, user_id, vehicle_id, component, last_checked_odometer, last_checked_date, extra_data from public.vehicle_vitals where vehicle_id = '${OLD}' and last_checked_date is not null) v),
+  (select json_agg(t) from public.tasks t), (select json_agg(v) from public.vehicles v), (select json_agg(p order by id) from public.profiles p))`);
+let beforeUpgrade;
 
 before(() => {
   if (!db) return;
-  psql(db, readFileSync(new URL('./support/supabase-stub.sql', import.meta.url), 'utf8'));
+  psql(db, file('./support/supabase-stub.sql'));
+  psql(db, file('../../supabase/live/schema.sql'));
+  psql(db, file('./support/legacy-data.sql'));
+  beforeUpgrade = dump();
   const dir = new URL('../../supabase/migrations/', import.meta.url);
-  for (const file of readdirSync(dir).sort()) psql(db, readFileSync(new URL(file, dir), 'utf8'));
-  psql(db, `insert into auth.users (id, raw_user_meta_data) values ('${ALICE}', '{"display_name":"Alice"}'), ('${BOB}', null)`);
+  for (const name of readdirSync(dir).sort()) psql(db, readFileSync(new URL(name, dir), 'utf8'));
 });
 
-test('database rules match the recovered JSON', options, () => {
-  const { maintenanceComponents } = JSON.parse(readFileSync(new URL('../data/greg-rules.json', import.meta.url), 'utf8'));
-  const rows = JSON.parse(psql(db, 'select json_agg(c order by priority) from public.maintenance_components c'));
-  assert.deepEqual(
-    rows.map((r) => [r.key, r.label, r.interval_months, r.interval_km, r.priority, r.tier, r.why]),
-    maintenanceComponents.map((c) => [c.key, c.label, c.months, c.km, c.priority, c.tier, c.why]));
-});
-
-test('sign-up creates a profile', options, async () => {
-  assert.equal((await as(ALICE).getProfileOverview()).user.name, 'Alice');
-  assert.equal((await as(BOB).getProfileOverview()).user.name, 'Driver');
-  assert.equal((await as(BOB).setDisplayName(' Bob ')).display_name, 'Bob');
-  await as(BOB).setNotificationPreference(true);
-  assert.equal((await as(BOB).getNotificationPreference()).notificationsOptIn, true);
-  assert.equal((await as(ALICE).getNotificationPreference()).notificationsOptIn, false);
-});
-
-test('due status uses whichever limit comes first', options, async () => {
+test('upgrade keeps existing data and converts dates', options, async () => {
+  assert.equal(dump(), beforeUpgrade);
   const s = as(ALICE);
-  const car = await newCar(s, {}, {
-    engine_oil: { lastCheckedDate: daysAgo(10), lastOdometerKm: 40000 },
-    air_filter: { lastCheckedDate: daysAgo(10), lastOdometerKm: 31000 },
-    coolant: { lastCheckedDate: daysAgo(800), lastOdometerKm: 49000 },
-  });
-  assert.equal((await vital(s, car.id, 'engine_oil')).status, 'overdue');
-  assert.equal((await vital(s, car.id, 'engine_oil')).remaining_km, 0);
-  assert.equal((await vital(s, car.id, 'air_filter')).status, 'due_soon');
-  assert.equal((await vital(s, car.id, 'coolant')).status, 'overdue');
-  assert.equal((await vital(s, car.id, 'battery')).status, 'ok');
-  assert.deepEqual((await s.getCarVitals(car.id)).dueItems.map((v) => v.key), ['engine_oil', 'coolant', 'air_filter']);
+  assert.equal((await vital(s, OLD, 'engine_oil')).last_checked_on, '2026-09-25');
+  assert.equal((await vital(s, OLD, 'safety_airbags')).last_checked_on, '2026-09-06');
+  assert.equal((await vital(s, OLD, 'tires')).last_checked_on, '2026-07-01');
+  assert.equal((await vital(s, OLD, 'coolant')).last_checked_on, null);
+  assert.equal((await vital(s, OLD, 'coolant')).status, 'Good', 'distance still works without a date');
+  assert.ok(await vital(s, OLD, 'brake_pads'), 'components from the web app are added');
+  assert.equal((await s.getProfileOverview()).activeVehicleId, OLD);
+});
 
-  await s.saveCarVitals(car.id, [{ vitalKey: 'engine_oil', lastCheckedDate: daysAgo(0), lastOdometerKm: 50000 }]);
-  assert.equal((await vital(s, car.id, 'engine_oil')).status, 'ok');
-  await s.updateCar(car.id, { odometer: 59500 });
-  assert.equal((await vital(s, car.id, 'engine_oil')).status, 'due_soon');
+test('upgrade fixes shared content', options, async () => {
+  const s = as(ALICE);
+  assert.ok(!JSON.stringify(await s.getEmergencyGuides()).includes('123 4567'));
+  assert.match(JSON.stringify(await s.getEmergencyGuides()), /"191"/);
+  const makes = await s.getCatalogue({ onlyGhana: true });
+  assert.deepEqual(makes.map((m) => [m.name, m.models.length]), [['Citroën', 1]]);
+  assert.equal((await s.getCatalogue()).length, 2);
+});
+
+test('intervals match the recovered web rules; lost ones have no schedule', options, async () => {
+  const { maintenanceComponents } = JSON.parse(file('../data/greg-rules.json'));
+  const rows = JSON.parse(psql(db, 'select json_agg(c) from public.maintenance_components c'));
+  assert.equal(rows.filter((r) => r.in_mobile_app).length, 18);
+  for (const rule of maintenanceComponents) {
+    const row = rows.find((r) => r.web_key === rule.key);
+    assert.deepEqual([row.interval_months, row.interval_km], [rule.months, rule.km], rule.key);
+  }
+  assert.ok(rows.filter((r) => !r.web_key).every((r) => r.interval_km === null && r.interval_months === null));
+  assert.equal((await vital(as(ALICE), OLD, 'ac_system')).status, 'No Schedule');
+});
+
+test('due status uses the original thresholds', options, async () => {
+  const s = as(ALICE);
+  const at = async (remaining) => (await vital(s, (await newVehicle(s, {}, { engine_oil: { date: daysAgo(1), odometer: 40000 + remaining } })).id, 'engine_oil')).status;
+  assert.deepEqual([await at(-1), await at(0), await at(499), await at(500), await at(1499), await at(1500)],
+    ['Overdue', 'Due', 'Due', 'Due Soon', 'Due Soon', 'Good']);
+  const old = await newVehicle(s, {}, { coolant: { date: daysAgo(800), odometer: 1000 }, brake_fluid: { date: daysAgo(3), odometer: 50000 } });
+  assert.equal((await vital(s, old.id, 'coolant')).status, 'Overdue', 'an overdue date is not hidden by "Due Soon" distance');
+  const { dueItems } = await s.getVitals(old.id);
+  assert.deepEqual(dueItems.map((v) => v.component), ['coolant']);
+});
+
+test('logging a service adds history and resets the countdown', options, async () => {
+  const s = as(ALICE);
+  const car = await newVehicle(s, {}, { engine_oil: { date: daysAgo(300), odometer: 30000 } });
+  assert.equal((await vital(s, car.id, 'engine_oil')).status, 'Overdue');
+  await s.saveInspection(car.id, 'engine_oil', { engineOilColorIndex: 3 });
+  const entry = await s.logService(car.id, { component: 'engine_oil', date: daysAgo(0), odometer: '50000', cost: 250.5, service_provider: 'Kofi' });
+  assert.equal(entry.next_service_odometer, 60000);
+  assert.equal((await vital(s, car.id, 'engine_oil')).status, 'Good');
+  assert.deepEqual((await vital(s, car.id, 'engine_oil')).extra_data, { engineOilColorIndex: 3 });
+  await s.logService(car.id, { component: 'engine_oil', date: daysAgo(500), odometer: 20000 });
+  assert.equal((await vital(s, car.id, 'engine_oil')).last_checked_odometer, 50000, 'an older entry does not undo a newer service');
+  assert.equal((await s.getServiceHistory(car.id)).length, 2);
 });
 
 test('components that do not apply are hidden', options, async () => {
   const s = as(ALICE);
-  const keys = async (extra) => (await s.getCarVitals((await newCar(s, extra)).id)).vitals.map((v) => v.key);
-  assert.equal((await keys({})).length, 16);
-  assert.equal((await keys({ transmission_type: 'manual' })).length, 17);
-  const electric = await keys({ fuel_type: 'electric' });
+  const keys = async (extra) => (await s.getVitals((await newVehicle(s, extra)).id)).vitals.map((v) => v.component);
+  assert.equal((await keys({})).length, 23);
+  assert.equal((await keys({ transmission: 'Manual' })).length, 24);
+  const electric = await keys({ fuel_type: 'Electric' });
   assert.ok(!electric.includes('engine_oil') && electric.includes('brake_pads'));
-  assert.ok(!(await keys({ fuel_type: 'diesel' })).includes('spark_plugs'));
+  assert.ok(!(await keys({ fuel_type: 'Diesel' })).includes('spark_plugs'));
 });
 
 test('bad input is rejected', options, async () => {
   const s = as(ALICE);
-  const car = await newCar(s);
-  await assert.rejects(s.updateCar(car.id, { odometer: 10 }), /cannot go below/);
-  await assert.rejects(s.saveCarVitals(car.id, [{ key: 'tires', lastCheckedDate: '2099-01-01', lastOdometerKm: 1 }]), /future/);
-  await assert.rejects(s.saveCarVitals(car.id, [{ key: 'tires', lastCheckedDate: daysAgo(1), lastOdometerKm: 99999 }]), /above the current odometer/);
-  await assert.rejects(s.saveCarVitals(car.id, [{ key: 'tires', lastCheckedDate: daysAgo(1), lastOdometerKm: '' }]), /odometer reading/);
-  await assert.rejects(s.addFuelRecord(car.id, { distance: 0, fuel_used: 5 }), /above zero/);
-  const before = (await s.getCars()).cars.length;
-  await assert.rejects(newCar(s, {}, { tires: { lastCheckedDate: '2099-01-01' } }), /future/);
-  assert.equal((await s.getCars()).cars.length, before, 'a failed set-up leaves no half-made car');
+  const car = await newVehicle(s);
+  await assert.rejects(s.updateVehicle(car.id, { odometer: 10 }), /cannot go below/);
+  await assert.rejects(s.logService(car.id, { component: 'tires', date: '2099-01-01', odometer: 1 }), /future/);
+  await assert.rejects(s.logService(car.id, { component: 'tires', date: daysAgo(1), odometer: 99999 }), /above the current odometer/);
+  await assert.rejects(s.logService(car.id, { component: 'tires', date: daysAgo(1), odometer: '' }), /Enter the service date/);
+  await assert.rejects(s.logService(car.id, { component: 'wings', date: daysAgo(1), odometer: 1 }), /Unknown component/);
+  await assert.rejects(s.addFuelRecord(car.id, { distance_km: 0, fuel_litres: 5 }), /above zero/);
+  const count = (await s.getVehicles()).length;
+  await assert.rejects(newVehicle(s, {}, { tires: { date: '2099-01-01' } }), /future/);
+  assert.equal((await s.getVehicles()).length, count, 'a failed set-up leaves no half-made vehicle');
 });
 
-test('fuel logs, prediction, tasks and cascade delete', options, async () => {
+test('fuel, tasks, habits, profile and cascade delete', options, async () => {
   const s = as(BOB);
-  const car = await newCar(s);
-  const other = await newCar(s);
-  await s.addFuelRecord(car.id, { distance: '100', fuel_used: '8' });
-  assert.equal((await s.predictFuel(car.id, { distance: 50 })).prediction.confidence, 'none');
-  const { record, stats } = await s.addFuelRecord(car.id, { distance: 300, fuel_used: 27, notes: "it's fine" });
+  const car = await newVehicle(s);
+  const other = await newVehicle(s);
+  assert.equal((await s.getProfile()).active_vehicle_id, other.id);
+  await s.updateProfile({ display_name: ' Bob ', active_vehicle_id: car.id });
+  assert.equal((await s.getProfile()).display_name, 'Bob');
+  await s.addFuelRecord(car.id, { distance_km: '100', fuel_litres: '8' });
+  assert.equal((await s.predictFuel(car.id, { distance_km: 50 })).prediction.confidence, 'none');
+  const { record, stats } = await s.addFuelRecord(car.id, { distance_km: 300, fuel_litres: 27, notes: "it's fine" });
   assert.equal(stats.avgDistancePerLog, 200);
-  assert.equal((await s.predictFuel(car.id, { distance: 50 })).prediction.predictedFuel, '4.38');
-  assert.match((await s.getProfileOverview()).recentActivity[0].message, /300 km/);
+  assert.equal((await s.predictFuel(car.id, { distance_km: 50 })).prediction.predictedFuel, '4.38');
+  assert.match((await s.getProfileOverview()).recentActivity[0].message, /300/);
   assert.equal((await s.deleteFuelRecord(car.id, record.id)).stats.recordCount, 1);
-
-  const { task } = await s.createMaintenanceTask({ title: 'Wash', car_id: car.id });
-  assert.equal((await s.updateMaintenanceTask(task.id, { completed: true })).task.completed, true);
-  assert.equal((await s.getMaintenanceTasks(car.id)).tasks.length, 1);
-  assert.equal((await s.getMaintenanceTasks(other.id)).tasks.length, 0);
-  await s.deleteCar(car.id);
-  assert.equal(psql(db, `select (select count(*) from fuel_records where car_id='${car.id}') + (select count(*) from vehicle_vitals where car_id='${car.id}') + (select count(*) from maintenance_tasks where car_id='${car.id}')`), '0');
+  const task = await s.createTask(car.id, { title: 'Wash' });
+  assert.equal((await s.updateTask(task.id, { completed: true })).completed, true);
+  assert.equal((await s.getTasks(other.id)).length, 0);
+  assert.equal((await s.getDrivingHabits(car.id)).days_driven_per_week, 6);
+  assert.equal((await s.saveDrivingHabits(car.id, { driving_type: 'city' })).driving_type, 'city');
+  await s.logService(car.id, { component: 'tires', date: daysAgo(1), odometer: 50000 });
+  await s.deleteVehicle(car.id);
+  assert.equal((await s.getProfile()).active_vehicle_id, null);
+  for (const table of ['fuel_records', 'vehicle_vitals', 'tasks', 'driving_habits', 'maintenance_history']) {
+    assert.equal(psql(db, `select count(*) from public.${table} where vehicle_id = '${car.id}'`), '0', table);
+  }
 });
 
-test('one user cannot see or change another user\'s data', options, async () => {
-  const alice = as(ALICE);
+test('users cannot give themselves premium', options, async () => {
+  const client = createPsqlClient(db, BOB);
+  const upgrade = await client.from('profiles').update({ subscription_status: 'premium' }).eq('id', BOB).select('*');
+  assert.match(upgrade.error.message, /permission denied/);
+  const insert = await client.from('profiles').insert({ id: BOB, subscription_status: 'premium' }).select('*');
+  assert.match(insert.error.message, /permission denied/);
+  assert.equal((await as(BOB).updateProfile({ notifications_opt_in: false, subscription_status: 'premium' })).subscription_status, 'free');
+});
+
+test("one user cannot see or change another user's data", options, async () => {
   const bob = as(BOB);
-  const car = await newCar(alice);
-  assert.ok(!(await bob.getCars()).cars.some((c) => c.id === car.id));
-  assert.equal((await bob.getCarVitals(car.id)).vitals.length, 0);
-  await assert.rejects(bob.updateCar(car.id, { nickname: 'mine' }), /not found/);
-  await assert.rejects(bob.deleteCar(car.id), /not found/);
-  await assert.rejects(bob.addFuelRecord(car.id, { distance: 1, fuel_used: 1 }), /foreign key/);
-  await assert.rejects(bob.createMaintenanceTask({ title: 'x', car_id: car.id }), /foreign key/);
-  await assert.rejects(bob.saveCarVitals(car.id, [{ key: 'tires', lastCheckedDate: daysAgo(1), lastOdometerKm: 1 }]), /foreign key|row-level/);
-  const forged = await createPsqlClient(db, BOB).from('cars').insert({ make: 'X', model: 'Y', user_id: ALICE }).select('*');
+  assert.ok(!(await bob.getVehicles()).some((v) => v.id === OLD));
+  assert.equal((await bob.getVitals(OLD)).vitals.length, 0);
+  await assert.rejects(bob.updateVehicle(OLD, { nickname: 'mine' }), /not found/);
+  await assert.rejects(bob.deleteVehicle(OLD), /not found/);
+  await assert.rejects(bob.addFuelRecord(OLD, { distance_km: 1, fuel_litres: 1 }), /foreign key/);
+  await assert.rejects(bob.createTask(OLD, { title: 'x' }), /foreign key/);
+  await assert.rejects(bob.logService(OLD, { component: 'tires', date: daysAgo(1), odometer: 1 }), /foreign key|row-level/);
+  await assert.rejects(bob.updateProfile({ active_vehicle_id: OLD }), /foreign key/);
+  const forged = await createPsqlClient(db, BOB).from('vehicles').insert({ year: 2020, make: 'X', model: 'Y', user_id: ALICE }).select('*');
   assert.match(forged.error.message, /row-level security/);
-  const rules = await createPsqlClient(db, BOB).from('maintenance_components').update({ interval_km: 1 }).eq('key', 'tires').select('*');
-  assert.match(rules.error.message, /permission denied/);
-  const anon = await createPsqlClient(db, '', 'anon').from('cars').select('*');
-  assert.match(anon.error.message, /permission denied/);
+  for (const table of ['maintenance_components', 'catalog_makes', 'emergency_guides']) {
+    const denied = await createPsqlClient(db, BOB).from(table).delete().select('*');
+    assert.match(denied.error.message, /permission denied/);
+  }
+  for (const table of ['profiles', 'vehicles', 'fuel_records', 'vehicle_vitals_status']) {
+    const anon = await createPsqlClient(db, '', 'anon').from(table).select('*');
+    assert.match(anon.error.message, /permission denied/);
+  }
+});
+
+test('deleting an account removes its data', options, () => {
+  psql(db, `delete from auth.users where id = '${ALICE}'`);
+  assert.equal(psql(db, `select count(*) from public.vehicles where user_id = '${ALICE}'`), '0');
 });
 
 test('VIN and nearby places report failures', async () => {

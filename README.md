@@ -4,7 +4,7 @@ Car maintenance and diagnostics app. The target is the **mobile app** (Expo / Re
 
 ## Read this first
 
-- **The original server code is lost.** There is no `server/index.js` here. A **new** Supabase backend replaces it: see `docs/backend-setup.md`.
+- **The original server code is lost.** There is no `server/index.js` here. The backend is now GREG's Supabase project: see `docs/backend-setup.md`.
 - **The original mobile source is lost too**, including `VitalsScreen.tsx`, which probably held the inspection guidance.
 - `greg-service.js` and `catalogue.js` in `backend/src` were recovered from the compiled web build. They behave identically, including known defects, which are marked `DEFECT` in the code. The new backend fixes those defects.
 
@@ -12,11 +12,13 @@ Car maintenance and diagnostics app. The target is the **mobile app** (Expo / Re
 
 | Path | Contents |
 | --- | --- |
-| `supabase/migrations/` | **New.** Database, access rules and due-date calculation for Supabase |
+| `supabase/migrations/` | **New.** Upgrade script for the existing Supabase database |
 | `backend/src/supabase-service.js` | **New.** The service the mobile app should use |
 | `docs/backend-setup.md` | **New.** How to set up and use the backend |
 | `backend/src/greg-service.js` | Original web logic: vehicles, service history, tasks, fuel logs, fuel prediction, VIN lookup, nearby places |
 | `backend/src/catalogue.js` | Due-item ordering, guide and hotline search, new-vehicle set-up, points |
+| `supabase/live/schema.sql` | The existing Supabase structure, as exported |
+| `backend/data/vehicle-catalogue.json` | 40 makes and 183 models |
 | `backend/data/greg-rules.json` | 17 service intervals, 19 emergency guides, hotlines, checklists, vehicle presets |
 | `backend/db/schema.sql` | July 2026 server database: 12 tables, structure only |
 | `docs/technical-specification.md` | Full specification, defects and open questions |
