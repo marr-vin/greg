@@ -1,0 +1,98 @@
+import { PARTS, PART_BY_KEY, type FuelType, type Interval, type PartDefinition, type Transmission } from '@/data/components';
+import { type Paint, type Shape } from './looks';
+import type { ISODate } from './dates';
+import type { FuelLog } from './fuel';
+import { evaluate, NEEDS_ATTENTION, STATUS_ORDER, type Evaluation, type Status } from './status';
+
+export type Habits = { dailyKm: number; environment: 'city' | 'highway' | 'mixed'; daysPerWeek: number; heavyTraffic: boolean; heavyLoads: boolean; roughRoads: boolean };
+export type Vehicle = {
+  id: string; make: string; model: string; year: number; nickname: string; odometer: number;
+  fuel: FuelType; engine: string; transmission: Transmission; habits: Habits | null;
+  /** Hidden parts the owner has put back. */
+  restored: string[];
+  /** Intervals the owner has changed, for example from the owner's manual. */
+  intervals: Record<string, Interval>;
+  createdAt: string;
+  /** How the drawn car looks. Missing on vehicles saved before this existed. */
+  paint?: Paint; shape?: Shape;
+};
+export type ServiceRecord = { id: string; vehicleId: string; part: string; date: ISODate; odometer: number | null; notes: string };
+export type Condition = { value: string; date: ISODate };
+export type Task = { id: string; vehicleId: string; title: string; due: ISODate | null; done: boolean };
+export type Prefs = { theme: 'system' | 'light' | 'dark'; reminders: boolean; name: string; onboarded: boolean };
+export type AppData = {
+  version: 1; vehicles: Vehicle[]; activeId: string | null; services: ServiceRecord[];
+  conditions: Record<string, Record<string, Condition>>; fuelLogs: FuelLog[]; tasks: Task[];
+  ticks: Record<string, boolean>; prefs: Prefs;
+};
+export const emptyData = (): AppData => ({
+  version: 1, vehicles: [], activeId: null, services: [], conditions: {}, fuelLogs: [], tasks: [], ticks: {},
+  prefs: { theme: 'system', reminders: false, name: '', onboarded: false },
+});
+
+/** Throws on anything that is not GREG data, so the caller can keep a copy of the bad text. */
+export function parseData(text: string): AppData {
+  const raw = JSON.parse(text);
+  if (!raw || typeof raw !== 'object' || raw.version !== 1 || !Array.isArray(raw.vehicles)) throw new Error('Not GREG data');
+  const base = emptyData();
+  const data: AppData = { ...base, ...raw, prefs: { ...base.prefs, ...raw.prefs } };
+  for (const key of ['services', 'fuelLogs', 'tasks'] as const) if (!Array.isArray(data[key])) throw new Error('Not GREG data');
+  if (!data.vehicles.some((v) => v.id === data.activeId)) data.activeId = data.vehicles[0]?.id ?? null;
+  return data;
+}
+
+export const addVehicle = (d: AppData, v: Vehicle, services: ServiceRecord[] = []): AppData =>
+  ({ ...d, vehicles: [...d.vehicles, v], activeId: v.id, services: [...d.services, ...services] });
+export const patchVehicle = (d: AppData, id: string, patch: Partial<Vehicle>): AppData =>
+  ({ ...d, vehicles: d.vehicles.map((v) => (v.id === id ? { ...v, ...patch } : v)) });
+/** Removes everything that belongs to the vehicle, not just the vehicle. */
+export function removeVehicle(d: AppData, id: string): AppData {
+  const vehicles = d.vehicles.filter((v) => v.id !== id);
+  const { [id]: _gone, ...conditions } = d.conditions;
+  const keep = <T extends { vehicleId: string }>(list: T[]) => list.filter((x) => x.vehicleId !== id);
+  return { ...d, vehicles, conditions, services: keep(d.services), fuelLogs: keep(d.fuelLogs), tasks: keep(d.tasks), activeId: d.activeId === id ? (vehicles[0]?.id ?? null) : d.activeId };
+}
+/** Saving a service at a higher reading also moves the vehicle's odometer forward. */
+export function addService(d: AppData, s: ServiceRecord): AppData {
+  const v = d.vehicles.find((x) => x.id === s.vehicleId);
+  const next = { ...d, services: [...d.services, s] };
+  return v && s.odometer !== null && s.odometer > v.odometer ? patchVehicle(next, v.id, { odometer: s.odometer }) : next;
+}
+
+export const isHiddenFor = (p: PartDefinition, v: Pick<Vehicle, 'fuel' | 'restored'>) => !!p.hiddenFor?.includes(v.fuel) && !v.restored.includes(p.key);
+export const visibleParts = (v: Pick<Vehicle, 'fuel' | 'restored'>) => PARTS.filter((p) => !isHiddenFor(p, v));
+export const hiddenParts = (v: Pick<Vehicle, 'fuel' | 'restored'>) => PARTS.filter((p) => isHiddenFor(p, v));
+
+/** Newest first, whatever order the records were entered in. */
+export const serviceHistory = (d: AppData, vehicleId: string, part: string) =>
+  d.services.filter((s) => s.vehicleId === vehicleId && s.part === part)
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.odometer ?? -1) - (a.odometer ?? -1));
+
+export type PartState = Evaluation & { part: PartDefinition; interval: Interval | null; customInterval: boolean; last: ServiceRecord | null };
+export function partState(d: AppData, v: Vehicle, key: string, today: ISODate): PartState {
+  const part = PART_BY_KEY[key];
+  const custom = v.intervals[key];
+  const interval = custom ?? part.interval;
+  const last = serviceHistory(d, v.id, key)[0] ?? null;
+  return { part, interval, customInterval: !!custom, last, ...evaluate(interval, last, v.odometer, today) };
+}
+export const partStates = (d: AppData, v: Vehicle, today: ISODate): PartState[] =>
+  visibleParts(v).map((p) => partState(d, v, p.key, today))
+    .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.part.priority - b.part.priority);
+
+export function statusCounts(states: PartState[]): Record<Status, number> {
+  const counts = Object.fromEntries(STATUS_ORDER.map((s) => [s, 0])) as Record<Status, number>;
+  states.forEach((s) => { counts[s.status] += 1; });
+  return counts;
+}
+export function countsText(states: PartState[]): string {
+  const c = statusCounts(states);
+  const bits = [c.overdue && `${c.overdue} overdue`, c.due && `${c.due} due`, c.due_soon && `${c.due_soon} to inspect soon`].filter(Boolean);
+  if (bits.length) return bits.join(', ');
+  return c.no_record === states.length ? 'No service dates yet' : c.no_record ? `Nothing due, ${c.no_record} with no record` : 'Nothing due';
+}
+export const needsAttention = (states: PartState[]) => states.filter((s) => NEEDS_ATTENTION.includes(s.status));
+/** The part that runs out of distance first. Shown when nothing needs attention. */
+export const nextByDistance = (states: PartState[]) =>
+  states.filter((s) => s.kmLeft !== null && s.kmLeft >= 0 && s.interval?.km).sort((a, b) => a.kmLeft! - b.kmLeft!)[0] ?? null;
+export const vehicleName = (v: Pick<Vehicle, 'nickname' | 'make' | 'model' | 'year'>) => v.nickname || `${v.make} ${v.model} ${v.year}`;

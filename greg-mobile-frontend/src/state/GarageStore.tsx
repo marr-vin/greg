@@ -1,0 +1,53 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+import { emptyData, partStates, type AppData, type PartState, type Prefs, type Vehicle } from '@/lib/data';
+import { todayISO } from '@/lib/dates';
+import { loadData, saveData } from '@/lib/storage';
+
+type Store = {
+  phase: 'loading' | 'ready' | 'error';
+  data: AppData; today: string; vehicle: Vehicle | null; states: PartState[];
+  damaged: boolean; saveFailed: boolean;
+  update: (change: (d: AppData) => AppData) => void;
+  setPrefs: (p: Partial<Prefs>) => void;
+  retry: () => void;
+};
+const Context = createContext<Store | null>(null);
+
+export function GarageProvider({ children }: { children: ReactNode }) {
+  const [phase, setPhase] = useState<Store['phase']>('loading');
+  const [data, setData] = useState<AppData>(emptyData);
+  const [damaged, setDamaged] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [today, setToday] = useState(() => todayISO());
+  const latest = useRef(data);
+
+  const load = useCallback(() => {
+    loadData().then((r) => { latest.current = r.data; setData(r.data); setDamaged(r.damaged); setPhase('ready'); }, () => setPhase('error'));
+  }, []);
+  useEffect(load, [load]);
+  // The date moves on while the app sits in the background.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') setToday(todayISO()); });
+    return () => sub.remove();
+  }, []);
+
+  const update = useCallback((change: (d: AppData) => AppData) => {
+    const next = change(latest.current);
+    latest.current = next;
+    setData(next);
+    saveData(next).then(() => setSaveFailed(false), () => setSaveFailed(true));
+  }, []);
+  const setPrefs = useCallback((p: Partial<Prefs>) => update((d) => ({ ...d, prefs: { ...d.prefs, ...p } })), [update]);
+  const retry = useCallback(() => { setPhase('loading'); load(); }, [load]);
+
+  const vehicle = useMemo(() => data.vehicles.find((v) => v.id === data.activeId) ?? null, [data]);
+  const states = useMemo(() => (vehicle ? partStates(data, vehicle, today) : []), [data, vehicle, today]);
+  const value = useMemo(() => ({ phase, data, today, vehicle, states, damaged, saveFailed, update, setPrefs, retry }), [phase, data, today, vehicle, states, damaged, saveFailed, update, setPrefs, retry]);
+  return <Context.Provider value={value}>{children}</Context.Provider>;
+}
+export function useGarage(): Store {
+  const store = useContext(Context);
+  if (!store) throw new Error('useGarage needs GarageProvider');
+  return store;
+}

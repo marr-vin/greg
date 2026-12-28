@@ -1,0 +1,28 @@
+import { addDays, type ISODate } from './dates';
+import { partStates, vehicleName, type AppData } from './data';
+export type Reminder = { date: ISODate; title: string; body: string };
+/** iOS keeps at most 64 scheduled notifications per app. */
+export const MAX_REMINDERS = 50;
+
+/**
+ * Decides what to schedule. The phone cannot know the mileage, so distance limits are
+ * only re-checked when the owner updates the odometer.
+ */
+export function planReminders(d: AppData, today: ISODate): Reminder[] {
+  const out: Reminder[] = [];
+  const tomorrow = addDays(today, 1);
+  for (const v of d.vehicles) {
+    const name = vehicleName(v);
+    const now: string[] = [];
+    for (const s of partStates(d, v, today)) {
+      if (s.status === 'overdue' || s.status === 'due') { now.push(s.part.label); continue; }
+      if (!s.dueDate) continue;
+      const soon = addDays(s.dueDate, -6);
+      if (soon > today) out.push({ date: soon, title: `${s.part.label} is due soon`, body: `${name}: due in 6 days.` });
+      if (s.dueDate > today) out.push({ date: s.dueDate, title: `${s.part.label} is due today`, body: name });
+    }
+    if (now.length) out.push({ date: tomorrow, title: `${name} needs attention`, body: now.slice(0, 3).join(', ') + (now.length > 3 ? ` and ${now.length - 3} more` : '') });
+    for (const t of d.tasks) if (t.vehicleId === v.id && !t.done && t.due && t.due > today) out.push({ date: t.due, title: t.title, body: `${name}: due today.` });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, MAX_REMINDERS);
+}

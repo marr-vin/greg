@@ -1,0 +1,44 @@
+import { GUIDES, HOTLINES, searchGuides, searchHotlines, searchPlaceKind, SYMPTOMS } from '@/lib/emergency';
+import { decodeVin, mapVinResult } from '@/lib/nhtsa';
+import { ACCRA, distanceKm, findNearby } from '@/lib/places';
+import { mapState } from '@/map/html';
+import { palette } from '@/theme/tokens';
+const reply = (body: unknown, ok = true) => (async () => ({ ok, json: async () => body })) as unknown as typeof fetch;
+const broken = (async () => { throw new Error('network'); }) as unknown as typeof fetch;
+
+describe('emergency', () => {
+  test('content is all there', () => { expect(GUIDES).toHaveLength(19); expect(HOTLINES.map((h) => h.number)).toEqual(['191', '192', '193']); expect(SYMPTOMS).toHaveLength(11); });
+  test('search covers every field', () => { expect(searchGuides('jumper').map((g) => g.id)).toEqual(['dead-battery']); expect(searchGuides('FLASHlight')).toHaveLength(0); expect(searchGuides('', true)).toHaveLength(6); });
+  test('hotline keywords', () => { expect(searchHotlines('robbery')[0].number).toBe('191'); expect(searchHotlines('injury')[0].number).toBe('193'); expect(searchHotlines('')).toEqual([]); });
+  test('place links', () => { expect(searchPlaceKind('petrol')).toBe('fuel'); expect(searchPlaceKind('flat tyre')).toBe('mechanic'); expect(searchPlaceKind('smoke')).toBeNull(); });
+});
+describe('VIN', () => {
+  test('maps a decoded car', () => { expect(mapVinResult({ Make: 'HONDA', Model: 'Accord', ModelYear: '2003', DisplacementL: '2.998832712', EngineConfiguration: 'V-Shaped', FuelTypePrimary: 'Gasoline', TransmissionStyle: 'Automatic' })).toEqual({ make: 'Honda', model: 'Accord', year: 2003, fuel: 'Petrol', engine: '3.0L V-Shaped', transmission: 'Automatic' }); });
+  test('never guesses a missing year or fuel', () => { expect(mapVinResult({ Make: 'BMW', Model: 'X5' })).toMatchObject({ make: 'BMW', year: null, fuel: null, transmission: null }); });
+  test('blank make or model is a failure', async () => { expect(await decodeVin('X', reply({ Results: [{ Make: '', Model: '' }] }))).toEqual({ ok: false, reason: 'not_found' }); });
+  test('no network is reported differently', async () => { expect(await decodeVin('X', broken)).toEqual({ ok: false, reason: 'unavailable' }); expect(await decodeVin('X', reply({}, false))).toEqual({ ok: false, reason: 'unavailable' }); });
+});
+describe('places', () => {
+  test('distance: Accra to Tema is about 20 km', () => { expect(distanceKm(ACCRA, { lat: 5.6698, lng: -0.0166 })).toBeCloseTo(20.2, 0); });
+  test('sorts, names, drops far ones and reads buildings', async () => {
+    const r = await findNearby(ACCRA, reply({ elements: [{ type: 'way', id: 2, center: { lat: 5.62, lon: -0.187 }, tags: { shop: 'car_repair', name: 'Kofi Motors' } }, { type: 'node', id: 1, lat: 5.605, lon: -0.187, tags: { amenity: 'fuel' } }, { type: 'node', id: 3, lat: 6.7, lon: -1.6, tags: { amenity: 'fuel' } }, { type: 'way', id: 4 }] }));
+    expect(r.ok && r.places.map((p) => [p.name, p.kind])).toEqual([['Fuel station', 'fuel'], ['Kofi Motors', 'mechanic']]);
+  });
+  test('service failure is not "nothing nearby"', async () => {
+    for (const f of [broken, reply({}, false), reply({}), reply({ elements: [], remark: 'runtime error: Query timed out' })]) expect(await findNearby(ACCRA, f)).toEqual({ ok: false });
+    expect(await findNearby(ACCRA, reply({ elements: [] }))).toEqual({ ok: true, places: [] });
+  });
+  test('place names never reach the map page', () => { expect(mapState(ACCRA, true, [{ id: 'node/1', name: '</script><b>x', kind: 'fuel', lat: 1, lng: 2, distanceKm: 1, detail: '' }], null)).not.toContain('script'); });
+});
+describe('contrast', () => {
+  const lum = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((t, c, i) => t + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  test.each(['light', 'dark'] as const)('%s text passes 4.5:1 and controls pass 3:1', (k) => {
+    const c = palette[k], low: string[] = [];
+    const need = (a: keyof typeof c, b: keyof typeof c, min: number) => { const r = ratio(c[a], c[b]); if (r < min) low.push(`${a} on ${b} ${r.toFixed(2)}`); };
+    for (const bg of ['canvas', 'surface', 'sunken', 'goodTint', 'warnTint', 'badTint'] as const) need('text', bg, 4.5);
+    for (const bg of ['canvas', 'surface'] as const) { for (const fg of ['textMuted', 'primary', 'dangerText'] as const) need(fg, bg, 4.5); need('control', bg, 3); }
+    need('onPrimary', 'primary', 4.5); need('onDangerFill', 'dangerFill', 4.5); need('onHero', 'hero', 4.5); need('heroMuted', 'hero', 4.5); need('bad', 'surface', 3);
+    expect(low).toEqual([]);
+  });
+});
