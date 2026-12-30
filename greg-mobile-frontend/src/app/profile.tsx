@@ -5,6 +5,7 @@ import { Linking, View } from 'react-native';
 import { Confirm } from '@/components/Sheet';
 import { BackHeader, Banner, Button, Card, Field, Icon, IconTile, Row, Screen, Segments, T, Toggle } from '@/components/ui';
 import { emptyData } from '@/lib/data';
+import { allReminders } from '@/lib/reminders';
 import { requestReminders, syncReminders, type ReminderAccess } from '@/lib/notifications';
 import { displayName } from '@/lib/validate';
 import { useAuth } from '@/state/AuthContext';
@@ -13,14 +14,14 @@ import { useGarage } from '@/state/GarageStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 export default function Profile() {
-  const { data, setPrefs, update } = useGarage();
+  const { data, setPrefs, today, update } = useGarage();
   const auth = useAuth(), { colors } = useTheme();
   const letters = data.prefs.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
   const [typed, setName] = useState<string | null>(null), [nameError, setNameError] = useState<string | null>(null), [access, setAccess] = useState<ReminderAccess | null>(null), [wiping, setWiping] = useState(false);
   const name = typed ?? data.prefs.name; // null until edited, so a name that loads late still shows
   const saveName = () => { const bad = name.trim() ? displayName(name) : null; setNameError(bad); if (!bad) setPrefs({ name: name.trim() }); };
   const setReminders = async (on: boolean) => {
-    if (!on) { setPrefs({ reminders: false }); setAccess(null); await syncReminders([]); return; }
+    if (!on) { setPrefs({ reminders: false }); setAccess(null); await syncReminders(allReminders({ ...data, prefs: { ...data.prefs, reminders: false } }, today)); return; }
     const answer = await requestReminders();
     setAccess(answer); setPrefs({ reminders: answer === 'granted' });
   };
@@ -41,8 +42,8 @@ export default function Profile() {
       {access === 'unsupported' ? <Banner text="This device can't show reminders. They work in the phone app." /> : null}
       {data.prefs.reminders ? <Banner text="GREG can't see your mileage. Update the odometer often so distance reminders stay right." /> : null}
     </View>
-    <View style={{ gap: space.md }}><Banner text="Vehicles, service history, tasks and fill-ups are stored on this phone only. Deleting the app deletes them." /><Button kind="secondary" title="Delete everything on this phone" icon="trash-can-outline" onPress={() => setWiping(true)} /></View>
+    <View style={{ gap: space.md }}><Banner text="Vehicles, service history, tasks, trips and fill-ups are stored on this phone only. Deleting the app deletes them." /><Button kind="secondary" title="Delete everything on this phone" icon="trash-can-outline" onPress={() => setWiping(true)} /></View>
     <Card flush><Row first title="Version" right={<T tone="textMuted" tabular>{Constants.expoConfig?.version ?? "1.0.0"}</T>} /></Card>
-    <Confirm open={wiping} title="Delete everything?" body="Every vehicle, service record, task and fill-up on this phone will be deleted. This can't be undone." action="Delete everything" onConfirm={wipe} onClose={() => setWiping(false)} />
+    <Confirm open={wiping} title="Delete everything?" body="Every vehicle, service record, task, trip and fill-up on this phone will be deleted. This can't be undone." action="Delete everything" onConfirm={wipe} onClose={() => setWiping(false)} />
   </Screen>;
 }

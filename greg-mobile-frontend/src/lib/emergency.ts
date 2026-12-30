@@ -4,15 +4,16 @@ export type Guide = {
   checks?: string[]; important?: string[]; after?: string[]; donts?: string[]; subsections?: { title: string; steps: string[] }[];
 };
 export type Hotline = { label: string; number: string };
+/** The guides were written with "tire". The app says "tyre", as people do in Ghana. */
+const localWords = <V,>(value: V): V => JSON.parse(JSON.stringify(value), (_key, v) => (typeof v === 'string' && /[ A-Z]/.test(v) ? v.replace(/\b([Tt])ire(s?)\b/g, '$1yre$2') : v));
 /** Copied by script from the web build. Do not edit the wording by hand. */
-export const GUIDES = raw.guides as Guide[];
+export const GUIDES = localWords(raw.guides) as Guide[];
 export const HOTLINES = raw.hotlines as Hotline[];
-export const ACCIDENT_CHECKLIST = raw.accidentChecklist;
-export const ESSENTIALS = raw.essentials;
-export const FLAT_TIRE = raw.flatTire;
-export const CRITICAL_GUIDES = ['flat-tire', 'overheating', 'dead-battery', 'brake-failure', 'blowout', 'fire'];
+export const ACCIDENT_CHECKLIST = localWords(raw.accidentChecklist);
+export const ESSENTIALS = localWords(raw.essentials);
+export const FLAT_TIRE = localWords(raw.flatTire);
 
-/** Each chip opens the guide section that already explains it. */
+/** Signs people notice. Each opens the guide section that already explains it. */
 export const SYMPTOMS = ['smoke', 'noises', 'dashboard'].flatMap((id) =>
   GUIDES.find((g) => g.id === id)!.subsections!.map((s) => ({
     label: id === 'noises' ? `${s.title} noise` : s.title.charAt(0) + s.title.slice(1).toLowerCase(), meaning: s.steps.join('. '), guideId: id,
@@ -21,10 +22,16 @@ export const SYMPTOMS = ['smoke', 'noises', 'dashboard'].flatMap((id) =>
 const guideText = (g: Guide) => [g.title, ...(g.signs ?? []), ...(g.steps ?? []), ...(g.spareSteps ?? []), ...(g.jumpStart ?? []), ...(g.prevention ?? []), ...(g.checks ?? []), ...(g.important ?? []), ...(g.after ?? []), ...(g.donts ?? []), ...(g.subsections ?? []).flatMap((s) => [s.title, ...s.steps])].join('\n').toLowerCase();
 const INDEX = GUIDES.map((g) => ({ guide: g, text: guideText(g) }));
 
-export function searchGuides(query: string, criticalOnly = false): Guide[] {
-  const q = query.trim().toLowerCase();
-  return INDEX.filter(({ guide, text }) => (!criticalOnly || CRITICAL_GUIDES.includes(guide.id)) && (!q || text.includes(q))).map((x) => x.guide);
+/** Finds "tire" and "tyre" alike. */
+const clean = (query: string) => query.trim().toLowerCase().replace(/\btire/g, 'tyre');
+/** Guides named after the search come first, then the ones that mention it. */
+export function searchGuides(query: string): Guide[] {
+  const q = clean(query);
+  if (!q) return GUIDES;
+  const named = (g: Guide) => g.title.toLowerCase().includes(q), hits = INDEX.filter((x) => x.text.includes(q)).map((x) => x.guide);
+  return [...hits.filter(named), ...hits.filter((g) => !named(g))];
 }
+export const searchSymptoms = (query: string) => (clean(query) ? SYMPTOMS.filter((s) => s.label.toLowerCase().includes(clean(query))) : []);
 export function searchHotlines(query: string): Hotline[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];

@@ -15,6 +15,7 @@ import { formatNumber, km, newId, parseNumber } from '@/lib/format';
 import { paintHex } from '@/lib/looks';
 import { doneFeedback } from '@/lib/haptics';
 import { fillUpsNeeded, predictFuel } from '@/lib/fuel';
+import { countdown, tripName, tripNeeds, upcomingTrips } from '@/lib/trips';
 import { remainingText } from '@/lib/status';
 import { newOdometer } from '@/lib/validate';
 import { useGarage } from '@/state/GarageStore';
@@ -120,7 +121,7 @@ export default function Garage() {
   </Screen>;
 
   const attention = needsAttention(states), next = nextByDistance(states);
-  const logs = data.fuelLogs.filter((l) => l.vehicleId === vehicle.id), trip = predictFuel(logs, 50);
+  const logs = data.fuelLogs.filter((l) => l.vehicleId === vehicle.id), trip = predictFuel(logs, 50), planned = upcomingTrips(data, vehicle.id, today)[0];
   const order = (t: Task) => (t.done ? '2' : t.due ? `0${t.due}` : '1');
   const tasks = data.tasks.filter((t) => t.vehicleId === vehicle.id).sort((a, b) => order(a).localeCompare(order(b)));
   const noRecords = states.every((s) => s.status === 'no_record');
@@ -138,7 +139,7 @@ export default function Garage() {
       {attention.length > 5 ? <Row title={`See all ${attention.length}`} right={<Icon name="chevron-right" />} onPress={() => router.navigate('/vitals')} /> : null}
     </Card> : <Card flush>{noRecords ? <Row first left={<IconTile name="calendar-plus" />} title="Add your last service dates" detail="GREG needs them to work out what is due" right={<Icon name="chevron-right" />} onPress={() => router.navigate('/vitals')} />
       : <Row first left={<IconTile name="check" tint={look('good').tint} />} title="Nothing is due right now" detail={next ? `${next.part.label} is next, ${km(next.kmLeft!)} left` : undefined} />}</Card>}
-    {vehicle.fuel === 'Electric' ? null : <Card flush><Row first left={<IconTile name="gas-station" />} title="Planning a trip?" detail={trip ? `50 km needs about ${trip.litres.toFixed(2)} L` : fillUpsNeeded(logs.length)!} right={<Icon name="chevron-right" />} onPress={() => router.navigate('/fuel')} /></Card>}
+    {vehicle.fuel === 'Electric' ? null : <Card flush><Row first left={<IconTile name={planned ? 'calendar-month-outline' : 'gas-station'} />} title={planned ? tripName(planned) : 'Planning a trip?'} detail={planned ? [countdown(planned.date, today), tripNeeds(data, planned)].filter(Boolean).join(', ') : trip ? `50 km needs about ${trip.litres.toFixed(2)} L` : fillUpsNeeded(logs.length)!} right={<Icon name="chevron-right" />} onPress={() => router.navigate('/fuel')} /></Card>}
     <Card flush title="Your tasks" action={<Button kind="plain" title="Add" label="Add a task" onPress={() => setSheet('task')} style={{ minHeight: touch, paddingHorizontal: space.md, marginRight: -space.md }} />}>
       {tasks.map((t, i) => <CheckRow key={t.id} first={i === 0} title={t.title} checked={t.done} detail={t.due ? `${!t.done && t.due < today ? 'Was due' : 'Due'} ${formatDate(t.due)}` : undefined}
         onPress={() => update((d) => ({ ...d, tasks: d.tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)) }))}

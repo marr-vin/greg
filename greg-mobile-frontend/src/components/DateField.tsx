@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Keyboard, Pressable, View } from 'react-native';
 import { addDays, addMonths, daysInMonth, formatDate, MONTHS, parts, toISO, type ISODate } from '@/lib/dates';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
@@ -19,7 +19,7 @@ export function DateField({ label, value, onChange, today, future, error }: { la
   const move = (n: number) => setView((v) => addMonths(`${v.slice(0, 7)}-01`, n));
   return <View style={{ gap: 6 }}>
     <T v="label">{label}</T>
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${value ? formatDate(value) : 'not set'}`} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => { setView(value ?? today); setOpen(!open); }}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${value ? formatDate(value) : 'not set'}`} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => { Keyboard.dismiss(); setView(value ?? today); setOpen(!open); }}
       style={{ minHeight: 56, borderRadius: radius.field, borderWidth: error ? 2 : 1, borderColor: error ? colors.dangerText : colors.control, backgroundColor: colors.surface, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center' }}>
       <T style={{ flex: 1 }} tone={value ? 'text' : 'textMuted'} tabular>{value ? formatDate(value) : 'Choose a date'}</T><Icon name="calendar-month-outline" size={20} />
     </Pressable>

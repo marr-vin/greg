@@ -7,4 +7,3 @@ export const GUIDE_ICON: Record<string, IconName> = {
   'flat-tire': 'car-tire-alert', overheating: 'thermometer-alert', 'dead-battery': 'car-battery', 'brake-failure': 'car-brake-alert', accident: 'car-emergency', 'engine-stops': 'engine-off', blowout: 'tire', 'low-fuel': 'gas-station', 'locked-keys': 'key', headlights: 'car-light-high',
   visibility: 'wiper', skidding: 'car-traction-control', stuck: 'waves', smoke: 'smoke', fire: 'fire', flood: 'home-flood', noises: 'volume-high', dashboard: 'gauge', weather: 'weather-pouring',
 };
-export const symptomIcon = (guideId: string): IconName => GUIDE_ICON[guideId] ?? 'alert';

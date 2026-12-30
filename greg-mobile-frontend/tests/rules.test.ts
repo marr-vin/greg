@@ -1,10 +1,13 @@
 import catalogue from '@/data/catalogue.json';
 import { PARTS, TIERS_COMPLETE } from '@/data/components';
 import { addService, countsText, nextByDistance, parseData, partState, partStates, removeVehicle, visibleParts } from '@/lib/data';
+import { categoryHeadline, categoryStates, tally } from '@/lib/categories';
+import { CATEGORIES } from '@/data/groups';
 import { addMonths, daysBetween } from '@/lib/dates';
 import { formatNumber, parseNumber } from '@/lib/format';
 import { averageUse, fillUpsNeeded, predictFuel } from '@/lib/fuel';
-import { planReminders } from '@/lib/reminders';
+import { allReminders, planReminders } from '@/lib/reminders';
+import { countdown, planTripReminders, saveTrip, upcomingTrips, weekday, type Trip } from '@/lib/trips';
 import { evaluate, gaugeText, statusFromDays, statusFromKm, usedShare } from '@/lib/status';
 import * as check from '@/lib/validate';
 import { car, garage, service } from './helpers';
@@ -74,7 +77,7 @@ describe('vehicles', () => {
   test('summary and sort', () => {
     const d = garage({ services: [service('engine_oil', '2026-12-01', 70000), service('brake_fluid', '2026-12-01', 45000), service('battery', '2026-12-01', 25000)] });
     const s = partStates(d, d.vehicles[0], TODAY);
-    expect(s[0].part.key).toBe('engine_oil'); expect(countsText(s)).toBe('1 overdue, 2 to inspect soon'); expect(nextByDistance(s)!.part.key).toBe('brake_fluid');
+    expect(s[0].part.key).toBe('engine_oil'); expect(countsText(s)).toBe('1 overdue, 2 due soon'); expect(nextByDistance(s)!.part.key).toBe('brake_fluid');
   });
   test('an owner interval replaces the default', () => {
     const d = garage({ vehicles: [car({ intervals: { ac_system: { km: null, months: 12 } } })], services: [service('ac_system', '2025-01-01', null)] });
@@ -96,9 +99,46 @@ describe('reminders', () => {
   test('plans the warning, the due day and tasks, and nags once for overdue parts', () => {
     const d = garage({ services: [service('engine_oil', '2026-12-20', 84000), service('tires', '2020-01-01', 1000)], tasks: [{ id: 't', vehicleId: 'v1', title: 'Renew insurance', due: '2027-01-10', done: false }, { id: 'u', vehicleId: 'v1', title: 'Done', due: '2027-01-11', done: true }] });
     expect(planReminders(d, TODAY)).toEqual([
-      { date: '2026-12-26', title: 'Toyota Corolla 2020 needs attention', body: 'Tires' }, { date: '2027-01-10', title: 'Renew insurance', body: 'Toyota Corolla 2020: due today.' },
+      { date: '2026-12-26', title: 'Toyota Corolla 2020 needs attention', body: 'Tyres' }, { date: '2027-01-10', title: 'Renew insurance', body: 'Toyota Corolla 2020: due today.' },
       { date: '2027-06-14', title: 'Engine oil is due soon', body: 'Toyota Corolla 2020: due in 6 days.' }, { date: '2027-06-20', title: 'Engine oil is due today', body: 'Toyota Corolla 2020' },
     ]);
   });
   test('stays under the iOS limit', () => { expect(planReminders(garage({ tasks: Array.from({ length: 90 }, (_, i) => ({ id: `${i}`, vehicleId: 'v1', title: 'x', due: '2027-02-01', done: false })) }), TODAY)).toHaveLength(50); });
+});
+describe('trips', () => {
+  const trip = (over: Partial<Trip> = {}): Trip => ({ id: 't', vehicleId: 'v1', date: '2027-01-10', place: 'Kumasi', distance: 250, remind: 'day', ...over });
+  const fuelLogs = [1, 2].map((n) => ({ id: `${n}`, vehicleId: 'v1', date: '2026-12-01', distance: 100, litres: 8, notes: '' }));
+  test('older saved data without trips still opens', () => { const { trips: _t, ...old } = garage(); expect(parseData(JSON.stringify(old)).trips).toEqual([]); });
+  test('goes out at 6:00 on the day, or 18:00 the evening before', () => {
+    expect(planTripReminders(garage({ trips: [trip()], fuelLogs }), '2027-01-01', 12)).toEqual([{ date: '2027-01-10', hour: 6, title: 'Trip to Kumasi is today', body: '250 km, about 20.0 L. Check your fuel and tyres before you go.' }]);
+    expect(planTripReminders(garage({ trips: [trip({ remind: 'before', place: '', distance: null })] }), '2027-01-01', 12)).toEqual([{ date: '2027-01-09', hour: 18, title: 'Trip is tomorrow', body: 'Check your fuel and tyres before you go.' }]);
+  });
+  test('kept until its hour, never after, never when switched off', () => {
+    const n = (t: Trip, today: string, hour: number) => planTripReminders(garage({ trips: [t] }), today, hour).length;
+    expect([n(trip(), '2027-01-10', 5), n(trip(), '2027-01-10', 6), n(trip({ remind: 'before' }), '2027-01-09', 17), n(trip({ remind: 'before' }), '2027-01-09', 18), n(trip({ remind: 'none' }), '2027-01-01', 1)]).toEqual([1, 0, 1, 0, 0]);
+  });
+  test('works with service reminders off, and is not pushed out by them', () => {
+    const tasks = Array.from({ length: 90 }, (_, i) => ({ id: `${i}`, vehicleId: 'v1', title: 'x', due: '2027-01-05', done: false })), d = garage({ tasks, trips: [trip()] });
+    expect(allReminders(d, '2027-01-01', 1)).toHaveLength(1);
+    const on = allReminders({ ...d, prefs: { ...d.prefs, reminders: true } }, '2027-01-01', 1);
+    expect(on).toHaveLength(50); expect(on.at(-1)!.title).toBe('Trip to Kumasi is today');
+  });
+  test('soonest first, passed trips cleared, and gone with the vehicle', () => {
+    const d = saveTrip(garage({ trips: [trip({ id: 'old', date: '2026-12-01' }), trip({ id: 'far', date: '2027-03-01' })] }), trip(), '2027-01-01');
+    expect(upcomingTrips(d, 'v1', '2027-01-01').map((t) => t.id)).toEqual(['t', 'far']); expect(d.trips).toHaveLength(2);
+    expect(removeVehicle(d, 'v1').trips).toEqual([]);
+    expect([countdown('2027-01-01', '2027-01-01'), countdown('2027-01-02', '2027-01-01'), countdown('2027-01-10', '2027-01-01'), weekday('2027-01-10')]).toEqual(['Today', 'Tomorrow', 'In 9 days', 'Sun']);
+  });
+});
+describe('categories', () => {
+  test('every part has a section', () => { expect([...new Set(CATEGORIES.flatMap((c) => Object.keys(c.parts)))].sort()).toEqual(PARTS.map((p) => p.key).sort()); });
+  test('totals count brake fluid once, though two sections show it', () => {
+    const d = garage({ services: [service('brake_fluid', '2020-01-01', 1000)] }), s = partStates(d, d.vehicles[0], '2027-01-01'), all = categoryStates(s);
+    expect(tally(s)).toEqual({ overdue: 1, dueSoon: 0, upToDate: 0, tracked: 1 }); expect(all.filter((c) => c.overdue).map((c) => c.id)).toEqual(['fluids', 'brakes']);
+    expect(all[0].states[0].part.key).toBe('brake_fluid'); expect(all.map((c) => categoryHeadline(c.states)).slice(0, 2)).toEqual(['1 part is overdue', 'No service dates yet']);
+  });
+  test('an electric car is not told about oil', () => {
+    const d = garage({ vehicles: [car({ fuel: 'Electric' })] }), fluids = categoryStates(partStates(d, d.vehicles[0], '2027-01-01')).find((c) => c.id === 'fluids')!;
+    expect(fluids.summary).toBe('Coolant, brake fluid');
+  });
 });

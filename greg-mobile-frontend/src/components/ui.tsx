@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useRef, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type AccessibilityState, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -143,15 +143,19 @@ export function Choice<V extends string | number>({ label, options, value, onCha
     {options.length <= 4 ? <Segments options={options} value={value} onChange={onChange} />
       : <Chips>{options.map((o) => <Chip key={String(o.value)} label={o.label} selected={o.value === value} onPress={() => onChange(o.value)} />)}</Chips>}</View>;
 }
+export type TypingBox = ComponentRef<typeof TextInput> | null;
+/** Set by a Sheet. A box reports itself here while it is being typed in, so it can be scrolled into view. */
+export const RevealField = createContext<(box: TypingBox) => void>(() => {});
 export function Field({ label, unit, error, hint, left, right, hideLabel, ...input }: TextInputProps & { label: string; hideLabel?: boolean; left?: ReactNode; unit?: string; error?: string | null; hint?: string; right?: ReactNode }) {
   const { colors, scheme } = useTheme();
   const [focused, setFocused] = useState(false);
+  const reveal = useContext(RevealField), box = useRef<ComponentRef<typeof TextInput>>(null);
   return <View style={{ gap: 6 }}>
     {hideLabel ? null : <T v="label">{label}</T>}
     <View style={[styles.field, { backgroundColor: colors.surface, borderColor: error ? colors.dangerText : focused ? colors.primary : colors.control, borderWidth: error || focused ? 2 : 1, paddingHorizontal: error || focused ? space.lg - 1 : space.lg }]}>
       {left}
-      <TextInput accessibilityLabel={unit ? `${label}, ${unit}` : label} accessibilityHint={error ?? hint} placeholderTextColor={colors.textMuted} selectionColor={colors.primary} keyboardAppearance={scheme}
-        {...input} onFocus={(e) => { setFocused(true); input.onFocus?.(e); }} onBlur={(e) => { setFocused(false); input.onBlur?.(e); }} style={[type.body, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null, { lineHeight: undefined, flex: 1, minWidth: 0, minHeight: touch, color: colors.text, paddingVertical: space.sm }, unit ? { fontVariant: ['tabular-nums'] } : null, input.style]} />
+      <TextInput ref={box} accessibilityLabel={unit ? `${label}, ${unit}` : label} accessibilityHint={error ?? hint} placeholderTextColor={colors.textMuted} selectionColor={colors.primary} keyboardAppearance={scheme}
+        {...input} onFocus={(e) => { setFocused(true); reveal(box.current); input.onFocus?.(e); }} onBlur={(e) => { setFocused(false); reveal(null); input.onBlur?.(e); }} style={[type.body, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null, { lineHeight: undefined, flex: 1, minWidth: 0, minHeight: touch, color: colors.text, paddingVertical: space.sm }, unit ? { fontVariant: ['tabular-nums'] } : null, input.style]} />
       {unit ? <T tone="textMuted">{unit}</T> : null}{right}
     </View>
     {error ? <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'center' }} accessibilityLiveRegion="polite"><Icon name="alert-circle-outline" size={16} color={colors.dangerText} /><T v="secondary" tone="dangerText" style={{ flex: 1 }}>{error}</T></View>

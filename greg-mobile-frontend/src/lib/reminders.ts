@@ -1,6 +1,8 @@
 import { addDays, type ISODate } from './dates';
 import { partStates, vehicleName, type AppData } from './data';
-export type Reminder = { date: ISODate; title: string; body: string };
+import { planTripReminders } from './trips';
+/** Sent at 9:00 unless `hour` says otherwise. */
+export type Reminder = { date: ISODate; title: string; body: string; hour?: number };
 /** iOS keeps at most 64 scheduled notifications per app. */
 export const MAX_REMINDERS = 50;
 
@@ -25,4 +27,10 @@ export function planReminders(d: AppData, today: ISODate): Reminder[] {
     for (const t of d.tasks) if (t.vehicleId === v.id && !t.done && t.due && t.due > today) out.push({ date: t.due, title: t.title, body: `${name}: due today.` });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, MAX_REMINDERS);
+}
+/** Trips have their own reminder choice, so they go out even when service reminders are off, and are never cut. */
+export function allReminders(d: AppData, today: ISODate, hour = new Date().getHours()): Reminder[] {
+  const trips = planTripReminders(d, today, hour).sort((a, b) => a.date.localeCompare(b.date)).slice(0, MAX_REMINDERS);
+  const rest = d.prefs.reminders ? planReminders(d, today).slice(0, MAX_REMINDERS - trips.length) : [];
+  return [...trips, ...rest].sort((a, b) => a.date.localeCompare(b.date));
 }

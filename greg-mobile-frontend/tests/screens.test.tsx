@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
 import type { AppData } from '@/lib/data';
-import { todayISO } from '@/lib/dates';
+import { addDays, todayISO } from '@/lib/dates';
 import { car, garage, service } from './helpers';
 const KEY = 'greg.data.v1';
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
@@ -49,18 +49,25 @@ test('garage: odometer only goes up, tasks are per vehicle', async () => {
   await press('Add a task'); await type('Task', 'Renew insurance'); await press('Save task');
   expect(screen.getByText('Renew insurance')).toBeTruthy();
 });
-test('vitals: overdue shows, logging a service makes it Good', async () => {
+test('vitals: overdue shows, logging a service makes it up to date', async () => {
   await open('/vitals', garage({ services: [service('engine_oil', '2020-01-01', 1000)] }));
-  expect(screen.getByLabelText('Overdue, 1')).toBeTruthy(); expect(screen.getByLabelText('No record, 17')).toBeTruthy(); expect(screen.getByText('0 of 1 tracked part is good')).toBeTruthy();
-  await press(/^Engine oil, Overdue/); expect(screen.getByText('Which one looks like your dipstick?')).toBeTruthy();
+  expect(screen.getByLabelText('Up to date, 0')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Engine oil is overdue')); await settle(); expect(screen.getByText('Which one looks like your dipstick?')).toBeTruthy();
   await press('2. Brown'); await press('Log service'); await press('Save service'); await press('Go back');
-  await settle(); expect(screen.getByLabelText('Good, 1')).toBeTruthy(); expect(screen.getByText('1 of 1 tracked part is good')).toBeTruthy();
+  await settle(); expect(screen.getByLabelText('Up to date, 1')).toBeTruthy(); expect(screen.queryByText('Engine oil is overdue')).toBeNull(); expect(screen.getByText('Maintenance categories')).toBeTruthy();
   const d = await saved(); expect(d.services.at(-1)).toMatchObject({ part: 'engine_oil', date: todayISO(), odometer: 84210 }); expect(d.conditions.v1.engine_oil.value).toBe('2');
 });
-test('vitals: the first few unrecorded parts show, then all of them', async () => {
+test('vitals: a category opens its own page, and a part opens from there', async () => {
   await open('/vitals', garage());
-  expect(screen.getAllByLabelText(/No record\. Add date$/)).toHaveLength(3);
-  await fireEvent.press(screen.getByText('Show all 18')); expect(screen.getAllByLabelText(/No record\. Add date$/)).toHaveLength(18);
+  expect(screen.queryAllByLabelText(/Add date$/)).toHaveLength(0); expect(screen.getByText(/^No service dates yet/)).toBeTruthy();
+  await press(/^Fluids & lubrication/); await settle(); expect(screen).toHavePathname('/category/fluids'); expect(screen.getAllByLabelText(/No record\. Add date$/)).toHaveLength(4);
+  await press(/^Coolant, No record/); await settle(); await press('Log service'); await press('Save service'); await press('Go back'); await settle();
+  expect(screen.getByLabelText(/^Coolant, Up to date/)).toBeTruthy(); expect(screen).toHavePathname('/category/fluids');
+  await press('Go back'); await settle(); expect(screen).toHavePathname('/vitals'); expect(screen.getByLabelText('Up to date, 1')).toBeTruthy();
+});
+test('vitals: several overdue parts open as one list', async () => {
+  await open('/vitals', garage({ services: [service('engine_oil', '2020-01-01', 1000), service('tires', '2020-01-01', 1000)] }));
+  await fireEvent.press(screen.getByText('2 parts are overdue')); await settle(); expect(screen).toHavePathname('/category/overdue'); expect(screen.getAllByLabelText(/, Overdue, /)).toHaveLength(2);
 });
 test('part page: the gauge says what is left in words', async () => {
   await open('/vitals?part=engine_oil', garage({ services: [service('engine_oil', todayISO(), 84000)] }));
@@ -68,7 +75,7 @@ test('part page: the gauge says what is left in words', async () => {
 });
 test('garage lists the parts that need attention and opens one', async () => {
   await open('/', garage({ services: [service('engine_oil', '2020-01-01', 1000), service('tires', '2020-01-01', 1000)] }));
-  expect(screen.getByText('2 parts need attention')).toBeTruthy(); expect(screen.getByText('Tires')).toBeTruthy();
+  expect(screen.getByText('2 parts need attention')).toBeTruthy(); expect(screen.getByText('Tyres')).toBeTruthy();
   await fireEvent.press(screen.getByText('Engine oil')); await settle(); expect(screen).toHavePathname('/vitals'); expect(screen.getByText('Log service')).toBeTruthy();
 });
 test('garage greets by name and shortcuts go to the right place', async () => {
@@ -87,6 +94,28 @@ test('vitals: an owner can set a missing interval', async () => {
   await type('Time between services, months', '12'); await press('Save interval');
   expect(screen.getByText('Every 12 months')).toBeTruthy(); expect(screen.getByText('Set by you')).toBeTruthy();
 });
+test('fuel opens from Garage, not from the bottom bar, and goes back to Garage', async () => {
+  await open('/', garage());
+  expect(screen.queryAllByRole('tab', { name: /Fuel/ })).toHaveLength(0);
+  expect(screen.queryAllByText('Vitals').length).toBeGreaterThan(0);
+  await press('Plan or log fuel'); await settle();
+  expect(screen.getByText('How far are you going?')).toBeTruthy(); expect(screen).toHavePathname('/fuel');
+  await press('Go back'); await settle(); expect(screen).toHavePathname('/');
+});
+test('a trip date is saved, scheduled, shown in Garage and can be deleted', async () => {
+  await open('/fuel', garage());
+  await press('Set a trip date'); await press('Save trip'); expect(screen.getByText('Pick a day for your trip')).toBeTruthy();
+  await type('Where to? (optional)', 'Kumasi'); expect(screen.getByLabelText('How far? (optional), km').props.value).toBe(''); await type('How far? (optional), km', '250'); await press(/^Trip date/); await press('In a week'); await press('Save trip'); await settle(1000);
+  const day = addDays(todayISO(), 7);
+  expect((await saved()).trips).toMatchObject([{ date: day, place: 'Kumasi', distance: 250, remind: 'day', vehicleId: 'v1' }]);
+  expect((await saved()).prefs.reminders).toBe(false);
+  const sent = jest.mocked(Notifications.scheduleNotificationAsync).mock.calls.at(-1)![0]; const at = (sent.trigger as { date: Date }).date;
+  expect(sent.content.title).toBe('Trip to Kumasi is today'); expect([todayISO(at), at.getHours()]).toEqual([day, 6]);
+  await press('Go back'); await settle(); expect(screen.getByText('Trip to Kumasi')).toBeTruthy(); expect(screen.getByText('In 7 days, 250 km')).toBeTruthy();
+  await press('Plan or log fuel'); await settle(); jest.mocked(Notifications.scheduleNotificationAsync).mockClear(); jest.mocked(Notifications.cancelAllScheduledNotificationsAsync).mockClear();
+  await press(/^Delete Trip to Kumasi/); await settle(1000);
+  expect((await saved()).trips).toEqual([]); expect(Notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalled(); expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+});
 test('fuel: none, one, ready, result; bad entries are refused', async () => {
   await open('/fuel', garage());
   expect(screen.getByText('Add 2 fill-ups to get a prediction')).toBeTruthy();
@@ -102,8 +131,11 @@ test('fuel: none, one, ready, result; bad entries are refused', async () => {
 test('emergency: calls, search and ticks that survive', async () => {
   const dial = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
   await open('/emergency', garage()); await press('Call Police, 1 9 1'); expect(dial).toHaveBeenCalledWith('tel:191'); dial.mockRestore();
-  await type('Search the guides', 'robbery'); expect(screen.getByLabelText('Call Police 191')).toBeTruthy();
-  await press('Clear search'); await press(/^After an accident/); await press('Turn on hazard lights');
+  await type('Search an emergency', 'robbery'); expect(screen.getByLabelText('Call Police 191')).toBeTruthy();
+  await type('Search an emergency', 'white smoke'); await press('White smoke'); await settle(); expect(screen).toHavePathname('/guide/smoke'); await press('Go back'); await settle();
+  await press('Clear search'); await press('Car accident'); await settle(); expect(screen).toHavePathname('/guide/accident'); await press('Go back'); await settle();
+  await press('Tyre problems'); await settle(); expect(screen.getByText('What happened to the tyre?')).toBeTruthy(); await press('Flat Tyre Emergency'); await settle(); expect(screen).toHavePathname('/guide/flat-tire'); await press('Go back'); await settle(); await press('Go back'); await settle();
+  await press('All emergencies'); await settle(); expect(screen.getByText('Weather Emergencies')).toBeTruthy(); await press(/^After an accident/); await settle(); await press('Turn on hazard lights');
   await settle(); expect((await saved()).ticks.hazards).toBe(true);
 });
 test('map: refused location says so, an outage is not "nothing found"', async () => {
@@ -135,6 +167,6 @@ test('reminders: turning them on schedules, off clears', async () => {
 test('damaged data starts fresh and keeps a copy', async () => {
   await open('/', '{broken'); expect(await AsyncStorage.getItem('greg.data.damaged')).toBe('{broken');
 });
-test.each(['/signup', '/login', '/forgot-password', '/verify', '/paywall', '/checklist/essentials', '/guide/flat-tire', '/guide/nope', '/vehicle/v1', '/vehicle/nope'])('%s opens', async (url) => {
+test.each(['/signup', '/login', '/forgot-password', '/verify', '/paywall', '/checklist/essentials', '/category/cabin', '/category/nope', '/emergencies/all', '/emergencies/smoke-fire', '/guide/flat-tire', '/guide/nope', '/vehicle/v1', '/vehicle/nope'])('%s opens', async (url) => {
   await open(url, garage()); expect(screen.getAllByRole('header').length).toBeGreaterThan(0);
 });

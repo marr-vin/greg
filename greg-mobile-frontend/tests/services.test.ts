@@ -1,4 +1,5 @@
-import { GUIDES, HOTLINES, searchGuides, searchHotlines, searchPlaceKind, SYMPTOMS } from '@/lib/emergency';
+import { ALL_EMERGENCIES, EMERGENCY_GROUPS } from '@/data/groups';
+import { ACCIDENT_CHECKLIST, ESSENTIALS, FLAT_TIRE, GUIDES, HOTLINES, searchGuides, searchHotlines, searchPlaceKind, searchSymptoms, SYMPTOMS } from '@/lib/emergency';
 import { decodeVin, mapVinResult } from '@/lib/nhtsa';
 import { ACCRA, distanceKm, findNearby, savedPlaces, savePlaces } from '@/lib/places';
 import { mapState } from '@/map/html';
@@ -8,7 +9,16 @@ const broken = (async () => { throw new Error('network'); }) as unknown as typeo
 
 describe('emergency', () => {
   test('content is all there', () => { expect(GUIDES).toHaveLength(19); expect(HOTLINES.map((h) => h.number)).toEqual(['191', '192', '193']); expect(SYMPTOMS).toHaveLength(11); });
-  test('search covers every field', () => { expect(searchGuides('jumper').map((g) => g.id)).toEqual(['dead-battery']); expect(searchGuides('FLASHlight')).toHaveLength(0); expect(searchGuides('', true)).toHaveLength(6); });
+  test('search covers every field', () => { expect(searchGuides('jumper').map((g) => g.id)).toEqual(['dead-battery']); expect(searchGuides('FLASHlight')).toHaveLength(0); });
+  test('named guides come first, tire finds tyre, and signs are found', () => {
+    expect(searchGuides('fire')[0].id).toBe('fire'); expect(searchGuides('tire')).toEqual(searchGuides('tyre')); expect(searchGuides('tyre').slice(0, 2).map((g) => g.title)).toEqual(['Flat Tyre Emergency', 'Tyre Blowout at High Speed']);
+    expect(searchSymptoms('white smoke')).toMatchObject([{ guideId: 'smoke' }]); expect(searchSymptoms('')).toEqual([]);
+    expect(JSON.stringify([GUIDES, ACCIDENT_CHECKLIST, ESSENTIALS, FLAT_TIRE])).not.toMatch(/\btires?\b[^"-]/i);
+  });
+  test('every guide is in the full list once, and shortcuts point at real guides', () => {
+    const ids = GUIDES.map((g) => g.id).sort();
+    expect(ALL_EMERGENCIES.flatMap((s) => s.guides).sort()).toEqual(ids); for (const g of EMERGENCY_GROUPS) for (const id of g.guides) expect(ids).toContain(id);
+  });
   test('hotline keywords', () => { expect(searchHotlines('robbery')[0].number).toBe('191'); expect(searchHotlines('injury')[0].number).toBe('193'); expect(searchHotlines('')).toEqual([]); });
   test('place links', () => { expect(searchPlaceKind('petrol')).toBe('fuel'); expect(searchPlaceKind('flat tyre')).toBe('mechanic'); expect(searchPlaceKind('smoke')).toBeNull(); });
 });

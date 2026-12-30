@@ -7,10 +7,10 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { syncReminders } from '@/lib/notifications';
-import { planReminders } from '@/lib/reminders';
+import { allReminders } from '@/lib/reminders';
 import { AuthProvider } from '@/state/AuthContext';
 import { GarageProvider, useGarage } from '@/state/GarageStore';
 import { GregThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -19,9 +19,14 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Reminders() {
   const { phase, data, today } = useGarage();
+  const used = useRef(false);
   useEffect(() => {
-    if (phase !== 'ready' || !data.prefs.reminders) return;
-    const timer = setTimeout(() => { void syncReminders(planReminders(data, today)); }, 800);
+    if (phase !== 'ready') return;
+    // Skipped until reminders are in use. After that it also runs to clear the last one.
+    const wanted = data.prefs.reminders || data.trips.length > 0;
+    if (!wanted && !used.current) return;
+    used.current = wanted;
+    const timer = setTimeout(() => { void syncReminders(allReminders(data, today)); }, 800);
     return () => clearTimeout(timer);
   }, [phase, data, today]);
   return null;

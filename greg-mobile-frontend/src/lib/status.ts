@@ -3,10 +3,10 @@ import { addMonths, daysBetween, type ISODate } from './dates';
 import { formatNumber, km, plural } from './format';
 
 export type Status = 'overdue' | 'due' | 'due_soon' | 'no_record' | 'no_interval' | 'good';
-/** Order of the groups on the Vitals tab. */
+/** Most urgent first. */
 export const STATUS_ORDER: Status[] = ['overdue', 'due', 'due_soon', 'no_record', 'no_interval', 'good'];
 export const STATUS_LABEL: Record<Status, string> = {
-  overdue: 'Overdue', due: 'Due', due_soon: 'Inspect soon', no_record: 'No record', no_interval: 'No interval', good: 'Good',
+  overdue: 'Overdue', due: 'Due soon', due_soon: 'Due soon', no_record: 'No record', no_interval: 'No interval', good: 'Up to date',
 };
 export const NEEDS_ATTENTION: Status[] = ['overdue', 'due', 'due_soon'];
 
