@@ -73,8 +73,9 @@ npx eas-cli@latest build -p android --profile preview
 
 ## Still to do
 
-- [ ] New logo, app icon, splash screen and opening animation
+- [ ] New logo, app icon, splash screen and opening animation (plain GREG lettering for now)
 - [ ] Have a mechanic review the service intervals (11 are general guides, 7 are not set)
+- [ ] Agree a places search service for launch (it uses free community servers for now, set in `src/lib/places.ts`)
 - [ ] Save data to Supabase (it stays on the phone for now)
 - [ ] Decide what GREG Pro includes (nothing can be bought yet)
 - [ ] Use driving habits in the service dates (they are saved but change nothing yet)

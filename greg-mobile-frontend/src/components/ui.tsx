@@ -168,11 +168,11 @@ export function Banner({ text, kind = 'info', action, onAction }: { text: string
     </View>
   </View>;
 }
-export function Empty({ icon, art, title, body, action, onAction }: { icon: IconName; art?: ReactNode; title: string; body: string; action?: string; onAction?: () => void }) {
+export function Empty({ icon, art, title, body, action, onAction, compact }: { compact?: boolean; icon: IconName; art?: ReactNode; title: string; body: string; action?: string; onAction?: () => void }) {
   const { colors } = useTheme();
-  return <View style={{ alignItems: 'center', paddingVertical: space.xxl, gap: space.md }}>
-    {art ? <View style={{ alignSelf: 'stretch', borderRadius: radius.card, overflow: 'hidden' }}>{art}</View> : <View style={{ width: 72, height: 72, borderRadius: radius.full, backgroundColor: colors.sunken, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={32} color={colors.text} /></View>}
-    <T v="headline" center>{title}</T><T center tone="textMuted" style={{ maxWidth: 320 }}>{body}</T>
+  return <View style={{ alignItems: 'center', paddingVertical: compact ? space.lg : space.xxl, gap: compact ? space.sm : space.md }}>
+    {compact ? <Icon name={icon} size={32} color={colors.textMuted} /> : art ? <View style={{ alignSelf: 'stretch', borderRadius: radius.card, overflow: 'hidden' }}>{art}</View> : <View style={{ width: 72, height: 72, borderRadius: radius.full, backgroundColor: colors.sunken, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={32} color={colors.text} /></View>}
+    <T v={compact ? 'section' : 'headline'} center>{title}</T><T center tone="textMuted" style={{ maxWidth: 320 }}>{body}</T>
     {action && onAction ? <Button title={action} onPress={onAction} style={{ alignSelf: 'stretch', marginTop: space.sm }} /> : null}
   </View>;
 }

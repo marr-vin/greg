@@ -8,6 +8,7 @@ import { emptyData } from '@/lib/data';
 import { requestReminders, syncReminders, type ReminderAccess } from '@/lib/notifications';
 import { displayName } from '@/lib/validate';
 import { useAuth } from '@/state/AuthContext';
+import { forgetPlaces } from '@/lib/places';
 import { useGarage } from '@/state/GarageStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
@@ -23,7 +24,7 @@ export default function Profile() {
     const answer = await requestReminders();
     setAccess(answer); setPrefs({ reminders: answer === 'granted' });
   };
-  const wipe = () => { void syncReminders([]); void auth.logOut(); update(() => emptyData()); setWiping(false); router.dismissTo('/welcome'); };
+  const wipe = () => { void syncReminders([]); void forgetPlaces(); void auth.logOut(); update(() => emptyData()); setWiping(false); router.dismissTo('/welcome'); };
   return <Screen header={<BackHeader title="Profile" />}>
     <View style={{ alignItems: 'center', gap: space.md }}>
       <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.sunken, alignItems: 'center', justifyContent: 'center' }}>{letters ? <T v="headline" accessibilityRole="none" maxFontSizeMultiplier={1.3} style={{ fontSize: 28, lineHeight: 34 }}>{letters}</T> : <Icon name="account-outline" size={40} color={colors.text} />}</View>

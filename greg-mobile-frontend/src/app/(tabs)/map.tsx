@@ -3,14 +3,14 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Linking, Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Banner, Empty, IconButton, IconTile, Segments, T, TabHeader } from '@/components/ui';
-import { ACCRA, directionsUrl, findNearby, formatDistance, RADIUS_KM, type Coords, type Place, type PlaceKind } from '@/lib/places';
+import { Banner, Button, Empty, IconButton, IconTile, Segments, T, TabHeader } from '@/components/ui';
+import { ACCRA, directionsUrl, findNearby, formatDistance, googleMapsSearch, savedPlaces, savePlaces, RADIUS_KM, type Coords, type Place, type PlaceKind } from '@/lib/places';
 import { PlacesMap } from '@/map/PlacesMap';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 
 type Where = { center: Coords; located: boolean };
-type Search = { phase: 'loading' } | { phase: 'unavailable' } | { phase: 'done'; places: Place[] };
+type Search = { phase: 'loading' } | { phase: 'unavailable' } | { phase: 'done'; places: Place[]; saved?: boolean };
 async function locate(): Promise<Where> {
   try {
     if (!(await Location.requestForegroundPermissionsAsync()).granted) return { center: ACCRA, located: false };
@@ -38,7 +38,9 @@ export default function MapTab() {
     if (mine !== run.current) return;
     setWhere(at);
     const r = await findNearby(at.center);
-    if (mine === run.current) setSearch(r.ok ? { phase: 'done', places: r.places } : { phase: 'unavailable' });
+    if (r.ok) { if (r.places.length) void savePlaces(at.center, r.places); if (mine === run.current) setSearch({ phase: 'done', places: r.places }); return; }
+    const old = await savedPlaces(at.center);
+    if (mine === run.current) setSearch(old ? { phase: 'done', places: old, saved: true } : { phase: 'unavailable' });
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- loads once when the tab first opens
   useEffect(() => { void load(); }, [load]);
@@ -57,10 +59,11 @@ export default function MapTab() {
     </View>
     <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
       <FlatList ref={list} data={shown} keyExtractor={(p) => p.id} onScrollToIndexFailed={() => {}} contentContainerStyle={{ paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.xl }}
-        ListHeaderComponent={where && !where.located ? <Banner kind="warn" text="We don't have your location, so the map is centred on Accra." action="Use my location" onAction={() => void load()} /> : undefined}
+        ListHeaderComponent={search.phase === 'done' && search.saved ? <Banner kind="warn" text="We couldn't refresh the list. These are the places from your last search." action="Try again" onAction={() => void load(where ?? undefined)} /> : where && !where.located ? <Banner kind="warn" text="We don't have your location, so the map is centred on Accra." action="Use my location" onAction={() => void load()} /> : undefined}
         ListEmptyComponent={search.phase === 'loading' ? <View style={{ alignItems: 'center', padding: space.xl, gap: space.md }}><ActivityIndicator color={colors.primary} /><T tone="textMuted">{where ? 'Finding places near you' : 'Finding your location'}</T></View>
-          : search.phase === 'unavailable' ? <Empty icon="cloud-off-outline" title="The places service isn't responding" body="There may still be places nearby. Try again in a moment." action="Try again" onAction={() => void load(where ?? undefined)} />
-            : <Empty icon="map-marker-off-outline" title={`Nothing found within ${RADIUS_KM} km`} body="OpenStreetMap has no matching places listed here. Local knowledge may do better." />}
+          : <View><Empty compact {...(search.phase === 'unavailable' ? { icon: 'cloud-off-outline', title: "The places service isn't responding", body: 'There may still be places nearby. Try again in a moment.', action: 'Try again', onAction: () => void load(where ?? undefined) }
+            : { icon: 'map-marker-off-outline', title: `Nothing found within ${RADIUS_KM} km`, body: 'OpenStreetMap has no matching places listed here. Local knowledge may do better.' })} />
+            <Button kind="plain" title="Search Google Maps instead" onPress={() => { Linking.openURL(googleMapsSearch(kind, where?.located ? where.center : null)).catch(() => {}); }} /></View>}
         renderItem={({ item: p }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, borderBottomWidth: 1, borderColor: colors.border, }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.kind === 'fuel' ? 'fuel station' : 'mechanic'}, ${formatDistance(p.distanceKm)}. Show on map`} onPress={() => setSelected(p.id)} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170, minHeight: 80, paddingVertical: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <IconTile name={p.kind === 'fuel' ? 'gas-station' : 'wrench'} /><View style={{ flex: 1 }}><T v="strong">{p.name}</T><T v="secondary" tabular>{formatDistance(p.distanceKm)}{p.detail ? `, ${p.detail}` : ''}</T></View></Pressable>

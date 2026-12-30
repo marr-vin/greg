@@ -1,6 +1,6 @@
 import { GUIDES, HOTLINES, searchGuides, searchHotlines, searchPlaceKind, SYMPTOMS } from '@/lib/emergency';
 import { decodeVin, mapVinResult } from '@/lib/nhtsa';
-import { ACCRA, distanceKm, findNearby } from '@/lib/places';
+import { ACCRA, distanceKm, findNearby, savedPlaces, savePlaces } from '@/lib/places';
 import { mapState } from '@/map/html';
 import { palette } from '@/theme/tokens';
 const reply = (body: unknown, ok = true) => (async () => ({ ok, json: async () => body })) as unknown as typeof fetch;
@@ -27,6 +27,31 @@ describe('places', () => {
   test('service failure is not "nothing nearby"', async () => {
     for (const f of [broken, reply({}, false), reply({}), reply({ elements: [], remark: 'runtime error: Query timed out' })]) expect(await findNearby(ACCRA, f)).toEqual({ ok: false });
     expect(await findNearby(ACCRA, reply({ elements: [] }))).toEqual({ ok: true, places: [] });
+  });
+  test('says who it is, hides the exact spot, and tries the second server once', async () => {
+    const calls: { url: string; init: RequestInit }[] = [], ok = { ok: true, status: 200, json: async () => ({ elements: [] }) };
+    const f = (async (url: string, init: RequestInit) => { calls.push({ url, init }); return calls.length === 1 ? { ok: false, status: 504 } : ok; }) as unknown as typeof fetch;
+    expect(await findNearby({ lat: 6.698765, lng: -1.612345 }, f)).toEqual({ ok: true, places: [] });
+    expect(calls.map((c) => new URL(c.url).host)).toEqual(['ovp.dresel.systems', 'overpass.private.coffee']);
+    expect((calls[0].init.headers as Record<string, string>)['User-Agent']).toMatch(/^GREG\//);
+    const sent = decodeURIComponent(calls[0].url); expect(sent).toContain('6.699,-1.612'); expect(sent).not.toContain('6.698765');
+  });
+  test('outside Africa it skips the Africa-only server', async () => {
+    const hosts: string[] = [];
+    await findNearby({ lat: 51.5, lng: -0.12 }, (async (u: string) => { hosts.push(new URL(u).host); return { ok: true, status: 200, json: async () => ({ elements: [] }) }; }) as unknown as typeof fetch);
+    expect(hosts).toEqual(['overpass.private.coffee']);
+  });
+  test('a server that says it is busy is left alone for a while', async () => {
+    let n = 0; const busy = (async () => { n += 1; return { ok: false, status: 429 }; }) as unknown as typeof fetch;
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1e12);
+    expect(await findNearby(ACCRA, busy)).toEqual({ ok: false }); expect(n).toBe(2);
+    await findNearby(ACCRA, busy); expect(n).toBe(2);
+    now.mockReturnValue(1e12 + 31000); await findNearby(ACCRA, busy); expect(n).toBe(4); now.mockReturnValue(1e12 + 90000); now.mockRestore();
+  });
+  test('the last list is kept, but only used close to where it was made', async () => {
+    await savePlaces(ACCRA, [{ id: 'node/1', name: 'Kofi Motors', kind: 'mechanic', lat: 5.61, lng: -0.187, distanceKm: 9, detail: '' }]);
+    const near = await savedPlaces(ACCRA); expect(near?.[0].name).toBe('Kofi Motors'); expect(near![0].distanceKm).toBeLessThan(1);
+    expect(await savedPlaces({ lat: 6.69, lng: -1.62 })).toBeNull();
   });
   test('place names never reach the map page', () => { expect(mapState(ACCRA, true, [{ id: 'node/1', name: '</script><b>x', kind: 'fuel', lat: 1, lng: 2, distanceKm: 1, detail: '' }], null)).not.toContain('script'); });
 });

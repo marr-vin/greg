@@ -3,11 +3,11 @@
     "name": "GREG", "slug": "greg", "scheme": "greg", "version": "1.0.0", "orientation": "portrait",
     "icon": "./assets/icon.png", "userInterfaceStyle": "automatic",
     "ios": { "supportsTablet": true },
-    "android": { "adaptiveIcon": { "backgroundColor": "#FFFFFF", "foregroundImage": "./assets/adaptive-icon.png" }, "softwareKeyboardLayoutMode": "resize" },
+    "android": { "adaptiveIcon": { "backgroundColor": "#183B56", "foregroundImage": "./assets/adaptive-icon.png" }, "softwareKeyboardLayoutMode": "resize" },
     "web": { "output": "single", "favicon": "./assets/favicon.png", "bundler": "metro" },
     "plugins": [
       "expo-router", "expo-font", "expo-notifications",
-      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 200, "backgroundColor": "#FFFFFF" }],
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 200, "backgroundColor": "#183B56" }],
       ["expo-location", { "locationWhenInUsePermission": "GREG uses your location to find mechanics and fuel stations near you.", "locationAlwaysAndWhenInUsePermission": false, "locationAlwaysPermission": false, "motionUsagePermission": false, "locationFullAccuracyPermission": false }]
     ],
     "experiments": { "typedRoutes": true }

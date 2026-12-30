@@ -66,6 +66,11 @@ test('part page: the gauge says what is left in words', async () => {
   await open('/vitals?part=engine_oil', garage({ services: [service('engine_oil', todayISO(), 84000)] }));
   expect(screen.getByLabelText(/^[\d,]+ km left$/)).toBeTruthy(); await press('Go back'); await settle(); expect(screen.queryByLabelText(/^[\d,]+ km left$/)).toBeNull();
 });
+test('garage lists the parts that need attention and opens one', async () => {
+  await open('/', garage({ services: [service('engine_oil', '2020-01-01', 1000), service('tires', '2020-01-01', 1000)] }));
+  expect(screen.getByText('2 parts need attention')).toBeTruthy(); expect(screen.getByText('Tires')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Engine oil')); await settle(); expect(screen).toHavePathname('/vitals'); expect(screen.getByText('Log service')).toBeTruthy();
+});
 test('garage greets by name and shortcuts go to the right place', async () => {
   const base = garage(); await open('/', garage({ prefs: { ...base.prefs, name: 'Ama Mensah' } }));
   expect(screen.getByText('Hello, Ama')).toBeTruthy(); await press('Service dates'); await settle(); expect(screen).toHavePathname('/vitals');
@@ -106,7 +111,13 @@ test('map: refused location says so, an outage is not "nothing found"', async ()
   await settle(); expect(screen.getByText('Nothing found within 10 km')).toBeTruthy();
   expect(screen.getByText(/centred on Accra/)).toBeTruthy();
   (global.fetch as jest.Mock).mockRejectedValue(new Error('down')); await press('Search again from my location');
-  await settle(); expect(screen.getByText("The places service isn't responding")).toBeTruthy();
+  await settle(); expect(screen.getByText("The places service isn't responding")).toBeTruthy(); expect(screen.getByText('Search Google Maps instead')).toBeTruthy();
+});
+test('map: when it stops answering, the last list is shown and labelled as old', async () => {
+  (global.fetch as jest.Mock).mockResolvedValue({ ok: true, status: 200, json: async () => ({ elements: [{ type: 'node', id: 1, lat: 5.61, lon: -0.187, tags: { shop: 'car_repair', name: 'Kofi Motors' } }] }) });
+  await open('/map', garage()); await settle(); expect(screen.getByText('Kofi Motors')).toBeTruthy(); expect(screen.queryByText(/places from your last search/)).toBeNull();
+  (global.fetch as jest.Mock).mockRejectedValue(new Error('down')); await press('Search again from my location');
+  await settle(); expect(screen.getByText('Kofi Motors')).toBeTruthy(); expect(screen.getByText(/places from your last search/)).toBeTruthy();
 });
 test('VIN: a failed lookup offers manual entry and never "Use this vehicle"', async () => {
   (global.fetch as jest.Mock).mockResolvedValue({ ok: true, json: async () => ({ Results: [{ Make: '', Model: '' }] }) });
