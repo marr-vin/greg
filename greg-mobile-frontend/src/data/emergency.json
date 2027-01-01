@@ -1,0 +1,531 @@
+{
+  "guides": [
+    {
+      "id": "flat-tire",
+      "title": "Flat Tire Emergency",
+      "signs": [
+        "Car pulling to one side",
+        "Flapping sound",
+        "Sudden vibration",
+        "Tire pressure warning light"
+      ],
+      "steps": [
+        "Stay calm and reduce speed slowly",
+        "Do not brake suddenly",
+        "Turn on hazard lights",
+        "Move to a safe roadside location",
+        "Apply parking brake"
+      ],
+      "spareSteps": [
+        "Use a jack carefully",
+        "Replace the damaged tire",
+        "Tighten lug nuts securely",
+        "Drive to nearest mechanic for inspection"
+      ]
+    },
+    {
+      "id": "overheating",
+      "title": "Engine Overheating",
+      "signs": [
+        "Temperature gauge rising",
+        "Steam from hood",
+        "Burning smell",
+        "Warning lights"
+      ],
+      "steps": [
+        "Pull over immediately",
+        "Turn off AC",
+        "Turn heater on temporarily (helps reduce engine heat)",
+        "Switch engine off",
+        "Wait at least 20–30 minutes before opening hood"
+      ],
+      "donts": [
+        "Open radiator cap immediately",
+        "Pour cold water into a hot engine"
+      ],
+      "checks": [
+        "Coolant level",
+        "Radiator leaks",
+        "Broken fan belt"
+      ]
+    },
+    {
+      "id": "dead-battery",
+      "title": "Dead Battery / Car Won't Start",
+      "signs": [
+        "Clicking sound",
+        "Dim headlights",
+        "Dashboard weak or dead",
+        "Engine not cranking"
+      ],
+      "steps": [
+        "Try restarting once or twice",
+        "Turn off electrical devices",
+        "Use jumper cables if available"
+      ],
+      "jumpStart": [
+        "Connect red cable to positive (+) dead battery",
+        "Connect red to donor battery (+)",
+        "Connect black cable to donor (-)",
+        "Connect black to metal part of dead vehicle",
+        "Start donor car",
+        "Start dead car"
+      ],
+      "prevention": [
+        "Avoid leaving lights on",
+        "Replace weak batteries early"
+      ]
+    },
+    {
+      "id": "brake-failure",
+      "title": "Brake Failure",
+      "signs": [
+        "Brake pedal soft or sinking",
+        "Car not slowing properly",
+        "Grinding sound"
+      ],
+      "steps": [
+        "Stay calm",
+        "Pump brakes repeatedly",
+        "Shift to lower gear",
+        "Slowly apply handbrake (carefully)",
+        "Move to roadside"
+      ],
+      "donts": [
+        "Pull handbrake aggressively at high speed"
+      ]
+    },
+    {
+      "id": "accident",
+      "title": "Car Accident",
+      "steps": [
+        "Stay calm",
+        "Turn on hazard lights",
+        "Move to safe place if possible",
+        "Check for injuries",
+        "Call emergency services"
+      ],
+      "important": [
+        "Take photos",
+        "Exchange insurance information",
+        "Do not admit fault immediately"
+      ]
+    },
+    {
+      "id": "engine-stops",
+      "title": "Engine Suddenly Stops While Driving",
+      "steps": [
+        "Turn on hazards",
+        "Steer vehicle safely to side",
+        "Try restarting once",
+        "Check fuel gauge",
+        "Call roadside help if needed"
+      ]
+    },
+    {
+      "id": "blowout",
+      "title": "Tire Blowout at High Speed",
+      "steps": [
+        "Grip steering wheel firmly",
+        "Do NOT slam brakes",
+        "Slowly release accelerator",
+        "Let vehicle slow naturally",
+        "Pull over safely"
+      ]
+    },
+    {
+      "id": "low-fuel",
+      "title": "Fuel Running Low / Empty",
+      "steps": [
+        "Reduce AC usage",
+        "Drive smoothly and slowly",
+        "Search nearest fuel station",
+        "Avoid rapid acceleration"
+      ],
+      "prevention": [
+        "Refuel before reaching extremely low levels"
+      ]
+    },
+    {
+      "id": "locked-keys",
+      "title": "Locked Keys Inside Car",
+      "steps": [
+        "Check all doors",
+        "Use spare key if available",
+        "Contact locksmith or roadside assistance"
+      ],
+      "prevention": [
+        "Keep spare key",
+        "Use smart tracker"
+      ]
+    },
+    {
+      "id": "headlights",
+      "title": "Headlights Fail at Night",
+      "steps": [
+        "Turn on hazard lights",
+        "Slow down immediately",
+        "Use parking lights if functioning",
+        "Pull over safely"
+      ],
+      "prevention": [
+        "Inspect lights regularly"
+      ]
+    },
+    {
+      "id": "visibility",
+      "title": "Windshield Visibility Problems",
+      "subsections": [
+        {
+          "title": "Heavy Rain / Fog",
+          "steps": [
+            "Turn on wipers",
+            "Use fog lights",
+            "Slow down",
+            "Increase following distance"
+          ]
+        },
+        {
+          "title": "Broken Wiper",
+          "steps": [
+            "Pull over if visibility becomes unsafe"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skidding",
+      "title": "Skidding on Wet Roads",
+      "steps": [
+        "Stay calm",
+        "Do not brake suddenly",
+        "Ease off accelerator",
+        "Steer gently in intended direction"
+      ]
+    },
+    {
+      "id": "stuck",
+      "title": "Car Stuck in Mud or Sand",
+      "steps": [
+        "Avoid spinning tires aggressively",
+        "Clear path around tires",
+        "Use traction materials (sand, cardboard, cloth)",
+        "Rock vehicle gently forward/backward"
+      ]
+    },
+    {
+      "id": "smoke",
+      "title": "Smoke From Vehicle",
+      "subsections": [
+        {
+          "title": "White Smoke",
+          "steps": [
+            "May indicate coolant issue"
+          ]
+        },
+        {
+          "title": "Black Smoke",
+          "steps": [
+            "Possible fuel issue"
+          ]
+        },
+        {
+          "title": "Blue Smoke",
+          "steps": [
+            "Oil burning problem"
+          ]
+        }
+      ],
+      "steps": [
+        "Pull over immediately",
+        "Turn engine off",
+        "Avoid driving further"
+      ]
+    },
+    {
+      "id": "fire",
+      "title": "Fire in Vehicle",
+      "steps": [
+        "Stop immediately",
+        "Turn engine off",
+        "Exit vehicle fast",
+        "Move far away",
+        "Call emergency services"
+      ],
+      "donts": [
+        "Open hood fully if fire starts in engine compartment"
+      ]
+    },
+    {
+      "id": "flood",
+      "title": "Flooded Roads",
+      "steps": [
+        "Avoid deep water",
+        "Drive slowly if shallow",
+        "Never force vehicle through unknown depth"
+      ],
+      "after": [
+        "Test brakes slowly"
+      ]
+    },
+    {
+      "id": "noises",
+      "title": "Strange Noises",
+      "subsections": [
+        {
+          "title": "Grinding",
+          "steps": [
+            "Possible brake issue"
+          ]
+        },
+        {
+          "title": "Knocking",
+          "steps": [
+            "Possible engine problem"
+          ]
+        },
+        {
+          "title": "Squealing",
+          "steps": [
+            "Belt or brake problem"
+          ]
+        }
+      ],
+      "steps": [
+        "Get inspected quickly"
+      ]
+    },
+    {
+      "id": "dashboard",
+      "title": "Dashboard Warning Lights",
+      "subsections": [
+        {
+          "title": "Engine Light",
+          "steps": [
+            "Check engine soon"
+          ]
+        },
+        {
+          "title": "Oil Light",
+          "steps": [
+            "Stop vehicle immediately"
+          ]
+        },
+        {
+          "title": "Battery Light",
+          "steps": [
+            "Charging issue"
+          ]
+        },
+        {
+          "title": "Brake Warning",
+          "steps": [
+            "Brake system problem"
+          ]
+        },
+        {
+          "title": "Temperature Warning",
+          "steps": [
+            "Overheating"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weather",
+      "title": "Weather Emergencies",
+      "subsections": [
+        {
+          "title": "Extreme Heat",
+          "steps": [
+            "Monitor coolant",
+            "Carry water",
+            "Avoid overheating"
+          ]
+        },
+        {
+          "title": "Heavy Rain",
+          "steps": [
+            "Slow down",
+            "Increase stopping distance"
+          ]
+        },
+        {
+          "title": "Fog",
+          "steps": [
+            "Use low beams",
+            "Drive slowly"
+          ]
+        }
+      ]
+    }
+  ],
+  "accidentChecklist": [
+    {
+      "id": "calm",
+      "text": "Stay calm and check yourself and passengers for injuries"
+    },
+    {
+      "id": "hazards",
+      "text": "Turn on hazard lights"
+    },
+    {
+      "id": "safe",
+      "text": "Move to a safe place if possible (do not block traffic)"
+    },
+    {
+      "id": "call",
+      "text": "Call Police (191) and Ambulance (193) if anyone is hurt"
+    },
+    {
+      "id": "photos",
+      "text": "Take photos of vehicles, damage, and road position"
+    },
+    {
+      "id": "exchange",
+      "text": "Exchange names, phone numbers, and insurance details"
+    },
+    {
+      "id": "witness",
+      "text": "Get witness contact details if available"
+    },
+    {
+      "id": "fault",
+      "text": "Do not admit fault on the spot — stick to facts"
+    },
+    {
+      "id": "report",
+      "text": "Report to your insurance company as soon as you can"
+    }
+  ],
+  "essentials": [
+    {
+      "id": "essential-1",
+      "text": "Spare tire"
+    },
+    {
+      "id": "essential-2",
+      "text": "Tire inflator"
+    },
+    {
+      "id": "essential-3",
+      "text": "Jack and wrench"
+    },
+    {
+      "id": "essential-4",
+      "text": "Jumper cables"
+    },
+    {
+      "id": "essential-5",
+      "text": "Flashlight"
+    },
+    {
+      "id": "essential-6",
+      "text": "First aid kit"
+    },
+    {
+      "id": "essential-7",
+      "text": "Reflective triangle"
+    },
+    {
+      "id": "essential-8",
+      "text": "Phone charger"
+    },
+    {
+      "id": "essential-9",
+      "text": "Water"
+    },
+    {
+      "id": "essential-10",
+      "text": "Gloves"
+    },
+    {
+      "id": "essential-11",
+      "text": "Fire extinguisher"
+    },
+    {
+      "id": "essential-12",
+      "text": "Tow rope"
+    },
+    {
+      "id": "essential-13",
+      "text": "Power bank"
+    }
+  ],
+  "flatTire": {
+    "warning": "Never change a tire near fast-moving traffic.",
+    "kit": [
+      "Spare tire",
+      "Jack",
+      "Wheel spanner",
+      "Flashlight",
+      "Reflective triangle",
+      "Gloves"
+    ]
+  },
+  "hotlines": [
+    {
+      "label": "Police",
+      "number": "191"
+    },
+    {
+      "label": "Fire Service",
+      "number": "192"
+    },
+    {
+      "label": "Ambulance",
+      "number": "193"
+    }
+  ],
+  "hotlineKeywords": [
+    {
+      "hotline": {
+        "label": "Police",
+        "number": "191"
+      },
+      "keywords": [
+        "police",
+        "cop",
+        "law",
+        "191",
+        "crime",
+        "robbery",
+        "theft",
+        "officer"
+      ]
+    },
+    {
+      "hotline": {
+        "label": "Fire Service",
+        "number": "192"
+      },
+      "keywords": [
+        "fire",
+        "burn",
+        "burning",
+        "192",
+        "fire service",
+        "firefighter",
+        "flame"
+      ]
+    },
+    {
+      "hotline": {
+        "label": "Ambulance",
+        "number": "193"
+      },
+      "keywords": [
+        "ambulance",
+        "medical",
+        "injury",
+        "injured",
+        "hospital",
+        "193",
+        "ems",
+        "health",
+        "paramedic",
+        "first aid"
+      ]
+    }
+  ]
+}
