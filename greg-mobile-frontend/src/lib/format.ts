@@ -9,4 +9,5 @@ export function parseNumber(input: string): number | null {
   const clean = input.trim().replace(/[,\s](?=\d{3}(\D|$))/g, '');
   return /^-?\d+(\.\d+)?$/.test(clean) ? Number(clean) : null;
 }
-export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+/** A version 4 UUID, the form Supabase uses for ids. Access is decided by who owns a row, so it doesn't need to be unguessable. */
+export const newId = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.floor(Math.random() * 16); return (c === 'x' ? r : (r % 4) + 8).toString(16); });

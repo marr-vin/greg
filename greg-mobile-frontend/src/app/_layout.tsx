@@ -13,6 +13,7 @@ import { syncReminders } from '@/lib/notifications';
 import { allReminders } from '@/lib/reminders';
 import { AuthProvider } from '@/state/AuthContext';
 import { GarageProvider, useGarage } from '@/state/GarageStore';
+import { SyncProvider } from '@/state/SyncProvider';
 import { GregThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -47,5 +48,5 @@ export default function RootLayout() {
   const ready = loaded || !!failed;
   useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
   if (!ready) return null;
-  return <SafeAreaProvider><AuthProvider><GarageProvider><Themed /></GarageProvider></AuthProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><AuthProvider><GarageProvider><SyncProvider><Themed /></SyncProvider></GarageProvider></AuthProvider></SafeAreaProvider>;
 }

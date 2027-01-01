@@ -13,11 +13,10 @@ export default function Login() {
     setTried(true);
     if (e.email || e.password) return;
     setBusy(true); const r = await auth.logIn(email.trim(), password); setBusy(false);
-    if (r.needsCode) { router.push({ pathname: '/verify', params: { email: email.trim() } }); return; }
     setError(r.error);
     if (!r.error) { setPrefs({ onboarded: true }); router.dismissTo('/'); }
   };
-  return <AuthForm title="Log in" error={error} action="Log in" busy={busy} onSubmit={() => void submit()} more={<><Button kind="plain" title="Forgot your password?" onPress={() => router.push('/forgot-password')} /><Button kind="plain" title="Create an account" onPress={() => router.replace('/signup')} /></>}>
+  return <AuthForm title="Log in" error={error} action="Log in" busy={busy} onSubmit={() => void submit()} more={<><Button kind="plain" title="Forgot your password?" onPress={() => router.push('/forgot-password')} /><Button kind="plain" title="Start without an email" onPress={() => { setPrefs({ onboarded: true }); router.dismissTo('/'); }} /></>}>
     <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" error={tried ? e.email : null} />
     <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" error={tried ? e.password : null} />
   </AuthForm>;

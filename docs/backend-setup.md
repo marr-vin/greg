@@ -1,8 +1,13 @@
 # GREG backend guide
 
-The backend is GREG's existing Supabase project plus one upgrade script, `supabase/migrations/20261225220000_greg_upgrade.sql`. The mobile app talks to it through `backend/src/supabase-service.js`.
+The backend is GREG's existing Supabase project plus one upgrade script, `supabase/migrations/20270101110140_greg_upgrade.sql`. The mobile app talks to it through `backend/src/supabase-service.js`.
 
-**Status:** tested on a rebuilt copy of the live database (Postgres 16; the live project runs 17). **Not applied to the live project yet.** The app service needs the upgrade, so it will not fully work until then.
+**Status:** applied to the live project on 1 January 2027, after a full rehearsal on a rebuilt copy. Two smaller scripts followed it:
+
+- `20270101110211_greg_app_sync.sql`: trips, part reports (pictures and warning signs), app settings per vehicle, checklists, the Windshield part, and the researched service intervals. It also lets owners correct an odometer downwards.
+- `20270101110644_greg_ids.sql`: a readable `greg_id` for every user, email kept in step when one is linked, and `delete_my_account()`.
+
+The mobile app saves straight to these tables through `greg-mobile-frontend/src/lib/remote.ts`. It doesn't use `supabase-service.js`, `vehicle_vitals` or `driving_habits`. People sign in with an ID, and email is optional. See the app's README.
 
 ## What the upgrade changes
 

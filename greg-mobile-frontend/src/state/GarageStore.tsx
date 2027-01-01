@@ -7,7 +7,7 @@ import { loadData, saveData } from '@/lib/storage';
 type Store = {
   phase: 'loading' | 'ready' | 'error';
   data: AppData; today: string; vehicle: Vehicle | null; states: PartState[];
-  damaged: boolean; saveFailed: boolean;
+  damaged: boolean; /** Started with no saved data, so an empty garage doesn't mean things were deleted. */ fresh: boolean; saveFailed: boolean;
   update: (change: (d: AppData) => AppData) => void;
   setPrefs: (p: Partial<Prefs>) => void;
   retry: () => void;
@@ -17,13 +17,13 @@ const Context = createContext<Store | null>(null);
 export function GarageProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Store['phase']>('loading');
   const [data, setData] = useState<AppData>(emptyData);
-  const [damaged, setDamaged] = useState(false);
+  const [damaged, setDamaged] = useState(false), [fresh, setFresh] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [today, setToday] = useState(() => todayISO());
   const latest = useRef(data);
 
   const load = useCallback(() => {
-    loadData().then((r) => { latest.current = r.data; setData(r.data); setDamaged(r.damaged); setPhase('ready'); }, () => setPhase('error'));
+    loadData().then((r) => { latest.current = r.data; setData(r.data); setDamaged(r.damaged); setFresh(r.fresh); setPhase('ready'); }, () => setPhase('error'));
   }, []);
   useEffect(load, [load]);
   // The date moves on while the app sits in the background.
@@ -43,7 +43,7 @@ export function GarageProvider({ children }: { children: ReactNode }) {
 
   const vehicle = useMemo(() => data.vehicles.find((v) => v.id === data.activeId) ?? null, [data]);
   const states = useMemo(() => (vehicle ? partStates(data, vehicle, today) : []), [data, vehicle, today]);
-  const value = useMemo(() => ({ phase, data, today, vehicle, states, damaged, saveFailed, update, setPrefs, retry }), [phase, data, today, vehicle, states, damaged, saveFailed, update, setPrefs, retry]);
+  const value = useMemo(() => ({ phase, data, today, vehicle, states, damaged, fresh, saveFailed, update, setPrefs, retry }), [phase, data, today, vehicle, states, damaged, fresh, saveFailed, update, setPrefs, retry]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useGarage(): Store {

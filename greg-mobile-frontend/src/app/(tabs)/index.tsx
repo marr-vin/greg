@@ -18,6 +18,7 @@ import { fillUpsNeeded, predictFuel } from '@/lib/fuel';
 import { countdown, tripName, tripNeeds, upcomingTrips } from '@/lib/trips';
 import { remainingText } from '@/lib/status';
 import { newOdometer } from '@/lib/validate';
+import { useAuth } from '@/state/AuthContext';
 import { useGarage } from '@/state/GarageStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, touch } from '@/theme/tokens';
@@ -102,7 +103,7 @@ function Quick({ icon, title, label, main, onPress }: { icon: IconName; title: s
     <IconTile name={icon} size={60} tint={main ? colors.primary : colors.sunken} color={main ? colors.onPrimary : colors.text} /><T v="caption" tone="text" center maxFontSizeMultiplier={1.2}>{title}</T></Pressable>;
 }
 export default function Garage() {
-  const { phase, data, vehicle, states, today, damaged, saveFailed, update, retry } = useGarage();
+  const { phase, data, vehicle, states, today, damaged, saveFailed, update, setPrefs, retry } = useGarage(), auth = useAuth();
   const { colors } = useTheme();
   const [sheet, setSheet] = useState<'odometer' | 'vehicles' | 'task' | null>(null);
   const close = () => setSheet(null);
@@ -140,6 +141,8 @@ export default function Garage() {
     </Card> : <Card flush>{noRecords ? <Row first left={<IconTile name="calendar-plus" />} title="Add your last service dates" detail="GREG needs them to work out what is due" right={<Icon name="chevron-right" />} onPress={() => router.navigate('/vitals')} />
       : <Row first left={<IconTile name="check" tint={look('good').tint} />} title="Nothing is due right now" detail={next ? `${next.part.label} is next, ${km(next.kmLeft!)} left` : undefined} />}</Card>}
     {vehicle.fuel === 'Electric' ? null : <Card flush><Row first left={<IconTile name={planned ? 'calendar-month-outline' : 'gas-station'} />} title={planned ? tripName(planned) : 'Planning a trip?'} detail={planned ? [countdown(planned.date, today), tripNeeds(data, planned)].filter(Boolean).join(', ') : trip ? `50 km needs about ${trip.litres.toFixed(2)} L` : fillUpsNeeded(logs.length)!} right={<Icon name="chevron-right" />} onPress={() => router.navigate('/fuel')} /></Card>}
+    {auth.user?.guest && !data.prefs.emailLater ? <Card><T v="section">Keep your garage safe</T><T tone="textMuted">Add an email so you can get it back if you lose or change your phone. It&apos;s optional.</T>
+      <Button kind="secondary" icon="email-outline" title="Add your email" onPress={() => router.push('/signup')} /><Button kind="plain" title="Not now" onPress={() => setPrefs({ emailLater: true })} /></Card> : null}
     <Card flush title="Your tasks" action={<Button kind="plain" title="Add" label="Add a task" onPress={() => setSheet('task')} style={{ minHeight: touch, paddingHorizontal: space.md, marginRight: -space.md }} />}>
       {tasks.map((t, i) => <CheckRow key={t.id} first={i === 0} title={t.title} checked={t.done} detail={t.due ? `${!t.done && t.due < today ? 'Was due' : 'Due'} ${formatDate(t.due)}` : undefined}
         onPress={() => update((d) => ({ ...d, tasks: d.tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)) }))}

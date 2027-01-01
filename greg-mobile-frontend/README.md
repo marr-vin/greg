@@ -15,7 +15,7 @@ This is the mobile frontend, for Android and iPhone.
 
 ## Built with
 
-Expo SDK 58, React Native 0.88, Expo Router and TypeScript. Supabase handles accounts, and is optional while developing.
+Expo SDK 58, React Native 0.88, Expo Router and TypeScript. Supabase handles accounts and online saving, and is optional while developing.
 
 ## Get started
 
@@ -36,11 +36,16 @@ Connect your phone and computer to the same Wi-Fi or hotspot, then scan the QR c
 
 ## Accounts
 
+Everyone is identified by an ID, which the app creates when they tap **Get started**. An email is optional. Linking one keeps the same ID, and lets people get back in on another phone. Without an email, the garage can only be opened on that phone.
+
 The app runs without accounts. To turn them on:
 
-1. Copy `.env.example` to `.env` and fill in the Supabase URL and anon key. Never commit `.env`.
-2. In Supabase, make sure the "Confirm signup" and "Reset password" emails contain `{{ .Token }}`, because the app asks for a code.
-3. Restart with `npx expo start -c`.
+1. Copy `.env.example` to `.env` and fill in the Supabase URL and publishable key. Never commit `.env`.
+2. In Supabase, under **Authentication > Sign In / Providers**, turn on **Allow anonymous sign-ins** and **Confirm email**.
+3. Make sure the "Change email address" and "Reset password" emails contain `{{ .Token }}`, because the app asks for a code.
+4. Restart with `npx expo start -c`.
+
+The phone always works from its own copy, and `SyncProvider` keeps that in step with Supabase. Changes made offline are sent later.
 
 ## Check your changes
 
@@ -68,14 +73,15 @@ npx eas-cli@latest build -p android --profile preview
 | `src/data` | The parts, emergency guides and vehicle list |
 | `src/lib` | The rules: service status, fuel, reminders and dates |
 | `src/lib/storage.ts` | Saving data on the phone |
+| `src/lib/sync.ts`, `src/lib/remote.ts` | Keeping the phone and Supabase in step |
 | `src/state` | The garage and the signed-in account |
 | `tests` | Automated tests |
 
 ## Still to do
 
 - [ ] New logo, app icon, splash screen and opening animation (plain GREG lettering for now)
-- [ ] Have a mechanic review the service intervals (11 are general guides, 7 are not set)
+- [ ] Have a mechanic review the service intervals (they follow general research, and 2 are not set)
 - [ ] Agree a places search service for launch (it uses free community servers for now, set in `src/lib/places.ts`)
-- [ ] Save data to Supabase (it stays on the phone for now)
+- [ ] Send account emails from GREG's own address (Supabase's built-in email is only for testing)
 - [ ] Decide what GREG Pro includes (nothing can be bought yet)
 - [ ] Use driving habits in the service dates (they are saved but change nothing yet)

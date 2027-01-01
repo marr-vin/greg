@@ -177,6 +177,6 @@ test('reminders: turning them on schedules, off clears', async () => {
 test('damaged data starts fresh and keeps a copy', async () => {
   await open('/', '{broken'); expect(await AsyncStorage.getItem('greg.data.damaged')).toBe('{broken');
 });
-test.each(['/signup', '/login', '/forgot-password', '/verify', '/paywall', '/checklist/essentials', '/category/cabin', '/category/nope', '/emergencies/all', '/emergencies/smoke-fire', '/guide/flat-tire', '/guide/nope', '/vehicle/v1', '/vehicle/nope'])('%s opens', async (url) => {
+test.each(['/signup', '/login', '/forgot-password', '/paywall', '/checklist/essentials', '/category/cabin', '/category/nope', '/emergencies/all', '/emergencies/smoke-fire', '/guide/flat-tire', '/guide/nope', '/vehicle/v1', '/vehicle/nope'])('%s opens', async (url) => {
   await open(url, garage()); expect(screen.getAllByRole('header').length).toBeGreaterThan(0);
 });

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { DateField } from '@/components/DateField';
 import { blankSpecs, specErrors, SpecFields, specsToVehicle, type Specs } from '@/components/SpecFields';
 import { BackHeader, Banner, Button, Card, Chip, Chips, Choice, Field, Icon, IconTile, Row, Screen, Section, T, Toggle } from '@/components/ui';
-import catalogue from '@/data/catalogue.json';
+import { useCatalogue } from '@/lib/catalogue';
 import type { FuelType, Transmission } from '@/data/components';
 import { addVehicle, visibleParts, type Habits, type ServiceRecord, type Vehicle } from '@/lib/data';
 import { formatDate, type ISODate } from '@/lib/dates';
@@ -18,11 +18,8 @@ import { space } from '@/theme/tokens';
 type Step = 'pick' | 'specs' | 'habits' | 'history';
 type Entry = { date: ISODate | null; reading: string };
 const PREVIOUS: Record<Step, Step | null> = { pick: null, specs: 'pick', habits: 'specs', history: 'habits' };
-const POPULAR = [...catalogue].sort((a, b) => a.tier - b.tier || `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`));
 /** The presets the web app offered, in its order. */
-const QUICK = ['Toyota Corolla', 'Honda Civic', 'Nissan Altima', 'Ford Focus', 'Hyundai Elantra', 'Kia Sportage', 'Mazda CX-5', 'Land Rover Range Rover Sport', 'Suzuki Swift', 'Suzuki Vitara', 'Suzuki Jimny']
-  .flatMap((name) => catalogue.filter((c) => `${c.make} ${c.model}` === name));
-const MAKES = [...new Set(catalogue.map((c) => c.make))].sort();
+const QUICK = ['Toyota Corolla', 'Honda Civic', 'Nissan Altima', 'Ford Focus', 'Hyundai Elantra', 'Kia Sportage', 'Mazda CX-5', 'Land Rover Range Rover Sport', 'Suzuki Swift', 'Suzuki Vitara', 'Suzuki Jimny'];
 
 export default function NewVehicle() {
   const { today, update } = useGarage(), { colors } = useTheme();
@@ -87,7 +84,10 @@ function Pick({ header, onStart }: { header: React.ReactNode; onStart: (s: Parti
   const [query, setQuery] = useState(''), [vin, setVin] = useState(''), [byVin, setByVin] = useState(false), [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false), [result, setResult] = useState<VinResult | null>(null);
   const q = query.trim().toLowerCase();
-  const found = useMemo(() => (q ? POPULAR.filter((c) => `${c.make} ${c.model}`.toLowerCase().includes(q)) : QUICK), [q]);
+  const catalogue = useCatalogue();
+  const popular = useMemo(() => [...catalogue].sort((a, b) => a.tier - b.tier || `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`)), [catalogue]);
+  const makes = useMemo(() => [...new Set(catalogue.map((c) => c.make))].sort(), [catalogue]);
+  const found = useMemo(() => (q ? popular.filter((c) => `${c.make} ${c.model}`.toLowerCase().includes(q)) : QUICK.flatMap((name) => catalogue.filter((c) => `${c.make} ${c.model}` === name))), [q, popular, catalogue]);
   const decode = async () => {
     const problem = check.vin(vin);
     setError(problem); setResult(null);
@@ -109,6 +109,6 @@ function Pick({ header, onStart }: { header: React.ReactNode; onStart: (s: Parti
     {found.length ? <Card flush title={q ? `Matches (${found.length})` : 'Quick picks'}>{found.slice(0, 60).map((c, i) => <Row key={`${c.make} ${c.model}`} first={i === 0} title={`${c.make} ${c.model}`} detail={`${c.engine}, ${c.fuel.toLowerCase()}, ${c.transmission.toLowerCase()}`} right={<Icon name="chevron-right" />}
         onPress={() => onStart({ make: c.make, model: c.model, engine: c.engine, fuel: c.fuel as FuelType, transmission: c.transmission as Transmission })} />)}</Card>
       : <T tone="textMuted">{`"${query.trim()}" isn't in the list. You can enter the details yourself.`}</T>}
-    {q ? null : <Section title="Browse by make"><Chips>{MAKES.map((m) => <Chip key={m} label={m} onPress={() => setQuery(m)} />)}</Chips></Section>}
+    {q ? null : <Section title="Browse by make"><Chips>{makes.map((m) => <Chip key={m} label={m} onPress={() => setQuery(m)} />)}</Chips></Section>}
   </Screen>;
 }

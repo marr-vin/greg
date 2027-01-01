@@ -1,5 +1,5 @@
 // GREG data service for the mobile app, using GREG's Supabase database
-// after supabase/migrations/20261225220000_greg_upgrade.sql has been applied.
+// after supabase/migrations/20270101110140_greg_upgrade.sql has been applied.
 // Works in React Native and Node. Pass in your own signed-in Supabase client.
 import { createGregService } from './greg-service.js';
 

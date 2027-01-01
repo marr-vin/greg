@@ -3,16 +3,15 @@ import { emptyData, parseData, type AppData } from './data';
 const KEY = 'greg.data.v1';
 const DAMAGED = 'greg.data.damaged';
 /**
- * The only file that knows where data lives. To sync with Supabase later,
- * replace these two functions; no screen needs to change.
+ * The phone's own copy, which every screen works from. SyncProvider keeps it in step with Supabase.
  */
-export async function loadData(): Promise<{ data: AppData; damaged: boolean }> {
+export async function loadData(): Promise<{ data: AppData; damaged: boolean; /** Nothing usable was saved here. */ fresh: boolean }> {
   const text = await AsyncStorage.getItem(KEY);
-  if (text === null) return { data: emptyData(), damaged: false };
-  try { return { data: parseData(text), damaged: false }; }
+  if (text === null) return { data: emptyData(), damaged: false, fresh: true };
+  try { return { data: parseData(text), damaged: false, fresh: false }; }
   catch {
     await AsyncStorage.setItem(DAMAGED, text); // keep it, in case it can be repaired
-    return { data: emptyData(), damaged: true };
+    return { data: emptyData(), damaged: true, fresh: true };
   }
 }
 let queue: Promise<unknown> = Promise.resolve();

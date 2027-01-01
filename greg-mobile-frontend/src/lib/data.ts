@@ -21,7 +21,7 @@ export type Vehicle = {
 export type ServiceRecord = { id: string; vehicleId: string; part: string; date: ISODate; odometer: number | null; notes: string };
 export type Condition = { value: string; date: ISODate };
 export type Task = { id: string; vehicleId: string; title: string; due: ISODate | null; done: boolean };
-export type Prefs = { theme: 'system' | 'light' | 'dark'; reminders: boolean; name: string; onboarded: boolean };
+export type Prefs = { theme: 'system' | 'light' | 'dark'; reminders: boolean; name: string; onboarded: boolean; /** They chose "Not now" when asked to add an email. */ emailLater?: boolean };
 export type AppData = {
   version: 1; vehicles: Vehicle[]; activeId: string | null; services: ServiceRecord[];
   conditions: Record<string, Record<string, Condition>>; signs: Record<string, Record<string, Noticed>>; fuelLogs: FuelLog[]; tasks: Task[]; trips: Trip[];
