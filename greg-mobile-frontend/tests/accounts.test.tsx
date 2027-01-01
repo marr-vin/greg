@@ -21,7 +21,7 @@ jest.mock('@/lib/supabase', () => {
     signInWithPassword: jest.fn(async ({ email }: { email: string }) => { if (email !== 'ama@example.com') return { error: { message: 'Invalid login credentials' } }; enter({ id: 'ama', email }); return { error: null }; }),
     signOut: jest.fn(async () => { user = null; say('SIGNED_OUT'); return { error: null }; }),
   };
-  return { supabase: { auth, from: db.from, rpc: jest.fn(async () => { if (db.state.offline) return { error: { message: 'Network request failed' } }; const id = user!.id; for (const t of Object.keys(db.tables)) db.tables[t] = db.tables[t].filter((r) => r.user_id !== id && r.id !== id); return { error: null }; }), fake: db, reset: () => { user = null; n = 0; heard = []; db.state.offline = false; for (const t of Object.keys(db.tables)) db.tables[t] = []; }, as: (u: U | null) => { user = u; } } };
+  return { supabase: { auth, from: db.from, rpc: jest.fn(async () => { if (db.state.offline) return { error: { message: 'Network request failed' } }; const id = user!.id; for (const t of Object.keys(db.tables)) db.tables[t] = db.tables[t].filter((r) => r.user_id !== id && r.id !== id); return { error: null }; }), fake: db, reset: () => { user = null; n = 0; heard = []; db.state.offline = false; db.state.hold = false; for (const t of Object.keys(db.tables)) db.tables[t] = []; }, as: (u: U | null) => { user = u; } } };
 });
 const server = supabase as unknown as { fake: ReturnType<typeof fakeDb>; reset: () => void; auth: Record<string, jest.Mock>; rpc: jest.Mock };
 /** In small steps, because React only updates the screen between them. */
@@ -29,7 +29,7 @@ const settle = async (ms = 50) => { for (let left = ms; left > 0; left -= 250) a
 const type = (label: string, text: string) => fireEvent.changeText(screen.getAllByLabelText(label).at(-1)!, text);
 const press = async (label: string | RegExp) => { await fireEvent.press(screen.getAllByLabelText(label).at(-1)!); await settle(); };
 const saved = async () => JSON.parse((await AsyncStorage.getItem('greg.data.v1'))!) as ReturnType<typeof garage>;
-const open = async (data?: ReturnType<typeof garage>, url = '/') => { server.reset(); await AsyncStorage.clear(); if (data) await AsyncStorage.setItem('greg.data.v1', JSON.stringify(data)); await renderRouter('./src/app', { initialUrl: url }); await settle(3000); };
+const open = async (data?: ReturnType<typeof garage>, url = '/', hold = false) => { server.reset(); server.fake.state.hold = hold; await AsyncStorage.clear(); if (data) await AsyncStorage.setItem('greg.data.v1', JSON.stringify(data)); await renderRouter('./src/app', { initialUrl: url }); await settle(3000); };
 beforeEach(() => jest.clearAllMocks());
 
 test('a new person gets an ID without typing anything', async () => {
@@ -78,6 +78,30 @@ test('losing the saved garage never deletes it online', async () => {
 test('deleting everything without an email also deletes what is online', async () => {
   await open(garage(), '/profile'); await press('Delete everything on this phone'); await press('Delete everything'); await settle(3000);
   expect(server.rpc).toHaveBeenCalledWith('delete_my_account'); expect(server.fake.tables.vehicles).toHaveLength(0); expect((await saved()).vehicles).toHaveLength(0);
+});
+test('logging in while the guest garage is still being sent keeps the garage', async () => {
+  await open(garage(), '/login', true); expect(server.auth.signInAnonymously).toHaveBeenCalledTimes(1); expect(server.fake.tables.vehicles).toHaveLength(0);
+  await type('Email', 'ama@example.com'); await type('Password', 'x'); await press('Log in'); server.fake.state.hold = false; await settle(4000);
+  expect((await saved()).vehicles).toHaveLength(1); expect(await AsyncStorage.getItem('greg.data.account.guest-1')).toBeNull(); expect(server.fake.tables.vehicles.filter((v) => v.user_id === 'ama')).toHaveLength(1);
+});
+test('logging out does not quietly make a new ID', async () => {
+  await open(garage(), '/login'); await type('Email', 'ama@example.com'); await type('Password', 'x'); await press('Log in'); await settle(3000); server.auth.signInAnonymously.mockClear();
+  await press(/profile/i); await press(/^Log out/); await press('Log out'); await settle(4000); expect(server.auth.signInAnonymously).not.toHaveBeenCalled();
+});
+test('when an email login runs out, the app asks to log in again and keeps the garage', async () => {
+  server.reset(); await AsyncStorage.clear(); await AsyncStorage.setItem('greg.data.v1', JSON.stringify(garage())); await AsyncStorage.setItem('greg.sync.v1', JSON.stringify({ userId: 'ama', base: null, gregId: 'X', guest: false }));
+  await renderRouter('./src/app', { initialUrl: '/profile' }); await settle(3000); expect(screen.queryByText('Add your email')).toBeNull(); await press(/^Log in again/); await settle();
+  await type('Email', 'ama@example.com'); await type('Password', 'x'); await press('Log in'); await settle(3000); expect((await saved()).vehicles).toHaveLength(1); expect(server.fake.tables.vehicles).toHaveLength(1);
+});
+test('if the password is refused after the code, trying again does not need a new code', async () => {
+  await open(garage(), '/signup'); await type('Email', 'ama@new.com'); await type('Choose a password', 'long enough'); await press('Send code'); await type('Code', '123456');
+  server.auth.updateUser.mockImplementationOnce(async () => ({ data: {}, error: { message: 'Network request failed' } })); await press('Verify'); await settle(500); expect(screen.getByText(/Can't reach/)).toBeTruthy();
+  const codes = server.auth.verifyOtp.mock.calls.length; await press('Verify'); await settle(3000); expect(server.auth.verifyOtp.mock.calls.length).toBe(codes); expect(screen.getByText('ama@new.com')).toBeTruthy();
+});
+test('clearing the phone during a save does not bring the old account back', async () => {
+  await open(undefined, '/login'); server.fake.state.hold = true;
+  await type('Email', 'ama@example.com'); await type('Password', 'x'); await press('Log in'); await settle(3000); await press(/profile/i); await settle(); await type('Your name', 'Ama'); await press('Save name'); await settle(3000);
+  await press('Delete everything on this phone'); await press('Delete everything'); await settle(1000); server.fake.state.hold = false; await settle(4000); expect(await AsyncStorage.getItem('greg.sync.v1')).toBeNull();
 });
 test('server messages are put in plain words', () => {
   expect(friendlyError('Invalid login credentials')).toBe('That email and password do not match.'); expect(friendlyError('Network request failed')).toMatch(/connection/); expect(friendlyError('Token has expired or is invalid')).toMatch(/code/);

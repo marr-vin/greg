@@ -19,7 +19,7 @@ The mobile app saves straight to these tables through `greg-mobile-frontend/src/
 | Components | Adds `maintenance_components`: the mobile app's 18, plus 6 found only in the web app |
 | Fuel | Adds `fuel_records`, because no fuel table existed |
 | Actions | Adds `create_vehicle` and `log_service`, which fully succeed or change nothing |
-| Validation | Rejects falling odometers, future service dates and impossible values |
+| Validation | Rejects future service dates and impossible values |
 | Content | Repairs "Citroën" and removes the placeholder towing number |
 
 It deletes no table, column or row. It runs as one transaction, so a failure leaves everything as it was.

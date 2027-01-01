@@ -58,6 +58,6 @@ test('moving to another account gives every row a new id, so nothing clashes', (
   expect(Object.keys(moved.signs)).toEqual([moved.vehicles[0].id]); expect(Object.keys(moved.conditions)).toEqual([moved.vehicles[0].id]); expect(moved.trips[0].vehicleId).toBe(moved.vehicles[0].id);
 });
 test('a value the database would refuse is trimmed, not sent', () => {
-  const d = full(); d.fuelLogs[0].distance = 0.001; d.tasks[0].title = 'x'.repeat(500); const s = toSnapshot(d);
+  const d = full(); d.fuelLogs[0].distance = 0.001; d.tasks[0].title = 'x'.repeat(500); d.trips[0].distance = 1e12; const s = toSnapshot(d); expect(Object.values(s.tables.trips)[0].distance_km).toBeLessThan(1e8);
   expect(Object.values(s.tables.fuel_records)[0].distance_km).toBe(0.01); expect(String(Object.values(s.tables.tasks)[0].title)).toHaveLength(200);
 });

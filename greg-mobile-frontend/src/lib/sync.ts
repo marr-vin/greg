@@ -23,7 +23,7 @@ const plain = (v: unknown): unknown => Array.isArray(v) ? v.map(plain) : v && ty
   ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, plain(x)])) : v;
 export const same = (a: unknown, b: unknown) => JSON.stringify(plain(a)) === JSON.stringify(plain(b));
 /** Within what the database accepts. One refused row would hold up all the others. */
-const atLeast = (n: number) => Math.max(0.01, Math.round(n * 100) / 100);
+const inRange = (n: number) => Math.min(99999999, Math.max(0.01, Math.round(n * 100) / 100));
 export const rowKey = (table: TableName, r: Row) => (table === 'part_reports' ? `${String(r.vehicle_id)}/${String(r.component)}` : String(r.id));
 
 /**
@@ -45,9 +45,9 @@ export function toSnapshot(d: AppData): Snapshot {
   for (const v of d.vehicles) put('vehicles', { id: v.id, year: v.year, make: v.make, model: v.model, engine: v.engine || null, fuel_type: v.fuel, transmission: v.transmission, nickname: v.nickname || null, odometer: Math.round(v.odometer),
     app_settings: { habits: v.habits, restored: v.restored, intervals: v.intervals, paint: v.paint, shape: v.shape } });
   for (const s of d.services) put('maintenance_history', { id: s.id, vehicle_id: s.vehicleId, component: s.part, service_date: s.date, odometer_at_service: s.odometer === null ? null : Math.round(s.odometer), notes: s.notes || null });
-  for (const f of d.fuelLogs) put('fuel_records', { id: f.id, vehicle_id: f.vehicleId, filled_on: f.date, distance_km: atLeast(f.distance), fuel_litres: atLeast(f.litres), notes: f.notes.slice(0, 1000) });
+  for (const f of d.fuelLogs) put('fuel_records', { id: f.id, vehicle_id: f.vehicleId, filled_on: f.date, distance_km: inRange(f.distance), fuel_litres: inRange(f.litres), notes: f.notes.slice(0, 1000) });
   for (const k of d.tasks) put('tasks', { id: k.id, vehicle_id: k.vehicleId, title: k.title.slice(0, 200), due_date: k.due, completed: k.done });
-  for (const p of d.trips) put('trips', { id: p.id, vehicle_id: p.vehicleId, trip_date: p.date, place: p.place.slice(0, 100), distance_km: p.distance === null ? null : atLeast(p.distance), remind: p.remind });
+  for (const p of d.trips) put('trips', { id: p.id, vehicle_id: p.vehicleId, trip_date: p.date, place: p.place.slice(0, 100), distance_km: p.distance === null ? null : inRange(p.distance), remind: p.remind });
   for (const v of d.vehicles) for (const part of new Set([...Object.keys(d.conditions[v.id] ?? {}), ...Object.keys(d.signs[v.id] ?? {})])) {
     const c = d.conditions[v.id]?.[part], s = d.signs[v.id]?.[part];
     put('part_reports', { vehicle_id: v.id, component: part, picture: c?.value ?? null, picture_date: c?.date ?? null, signs: s?.ids ?? [], signs_date: s?.date ?? null });

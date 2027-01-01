@@ -10,7 +10,8 @@ export default function AddEmail() {
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [code, setCode] = useState(''), [sent, setSent] = useState(false);
   const [tried, setTried] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null), [notice, setNotice] = useState<string | null>(null);
   const address = email.trim(), e = { email: check.email(email), password: check.password(password) };
-  const finish = async (answer: string | null) => { const r = await auth.finishLink(address, answer, password); setError(r.error); if (!r.error) router.dismissTo('/profile'); };
+  // The code works once. If only the password step failed, the email is already linked and needs no new code.
+  const finish = async (answer: string | null) => { const r = await auth.finishLink(address, auth.user?.email?.toLowerCase() === address.toLowerCase() ? null : answer, password); setError(r.error); if (!r.error) router.dismissTo('/profile'); };
   const send = async () => {
     setTried(true); setNotice(null);
     if (e.email || e.password) return;

@@ -17,7 +17,7 @@ const newVehicle = (service, extra = {}, history) => service.createVehicle({ mak
 const vital = async (service, id, key) => (await service.getVitals(id)).vitals.find((v) => v.component === key);
 const file = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const dump = () => psql(db, `select json_build_array((select json_agg(v order by component) from (select id, user_id, vehicle_id, component, last_checked_odometer, last_checked_date, extra_data from public.vehicle_vitals where vehicle_id = '${OLD}' and last_checked_date is not null) v),
-  (select json_agg(t) from public.tasks t), (select json_agg(v) from public.vehicles v), (select json_agg(p order by id) from public.profiles p))`);
+  (select json_agg(t) from public.tasks t), (select json_agg(to_jsonb(v) - 'app_settings') from public.vehicles v), (select json_agg(to_jsonb(p) - 'checklist' - 'greg_id' order by id) from public.profiles p))`);
 let beforeUpgrade;
 
 before(() => {
@@ -51,24 +51,27 @@ test('upgrade fixes shared content', options, async () => {
   assert.equal((await s.getCatalogue()).length, 2);
 });
 
-test('intervals match the recovered web rules; lost ones have no schedule', options, async () => {
+// Set by 20270101110211_greg_app_sync.sql, from the owners' research.
+const RESEARCHED = { engine_oil: [6, 5000], coolant: [36, 48000], battery: [36, null], timing_system: [60, 80000], air_filter: [12, 19000], tires: [60, null], fuel_system: [null, 30000], spark_plugs: [null, 48000], brake_pads: [null, 40000],
+  steering_suspension: [12, 19000], lights_bulbs: [1, null], wheel_alignment: [12, 10000], exhaust_emissions: [12, null], ac_system: [12, null], windshield: [1, null] };
+test('intervals match the research, then the recovered web rules; the rest have no schedule', options, async () => {
   const { maintenanceComponents } = JSON.parse(file('../data/greg-rules.json'));
   const rows = JSON.parse(psql(db, 'select json_agg(c) from public.maintenance_components c'));
-  assert.equal(rows.filter((r) => r.in_mobile_app).length, 18);
+  assert.equal(rows.filter((r) => r.in_mobile_app).length, 20);
   for (const rule of maintenanceComponents) {
     const row = rows.find((r) => r.web_key === rule.key);
-    assert.deepEqual([row.interval_months, row.interval_km], [rule.months, rule.km], rule.key);
+    assert.deepEqual([row.interval_months, row.interval_km], RESEARCHED[row.key] ?? [rule.months, rule.km], rule.key);
   }
-  assert.ok(rows.filter((r) => !r.web_key).every((r) => r.interval_km === null && r.interval_months === null));
-  assert.equal((await vital(as(ALICE), OLD, 'ac_system')).status, 'No Schedule');
+  for (const row of rows.filter((r) => !r.web_key)) assert.deepEqual([row.interval_months, row.interval_km], RESEARCHED[row.key] ?? [null, null], row.key);
+  assert.equal((await vital(as(ALICE), OLD, 'safety_airbags')).status, 'No Schedule');
 });
 
 test('due status uses the original thresholds', options, async () => {
   const s = as(ALICE);
-  const at = async (remaining) => (await vital(s, (await newVehicle(s, {}, { engine_oil: { date: daysAgo(1), odometer: 40000 + remaining } })).id, 'engine_oil')).status;
+  const at = async (remaining) => (await vital(s, (await newVehicle(s, {}, { engine_oil: { date: daysAgo(1), odometer: 45000 + remaining } })).id, 'engine_oil')).status;
   assert.deepEqual([await at(-1), await at(0), await at(499), await at(500), await at(1499), await at(1500)],
     ['Overdue', 'Due', 'Due', 'Due Soon', 'Due Soon', 'Good']);
-  const old = await newVehicle(s, {}, { coolant: { date: daysAgo(800), odometer: 1000 }, brake_fluid: { date: daysAgo(3), odometer: 50000 } });
+  const old = await newVehicle(s, {}, { coolant: { date: daysAgo(1200), odometer: 2000 }, brake_fluid: { date: daysAgo(3), odometer: 50000 } });
   assert.equal((await vital(s, old.id, 'coolant')).status, 'Overdue', 'an overdue date is not hidden by "Due Soon" distance');
   const { dueItems } = await s.getVitals(old.id);
   assert.deepEqual(dueItems.map((v) => v.component), ['coolant']);
@@ -80,7 +83,7 @@ test('logging a service adds history and resets the countdown', options, async (
   assert.equal((await vital(s, car.id, 'engine_oil')).status, 'Overdue');
   await s.saveInspection(car.id, 'engine_oil', { engineOilColorIndex: 3 });
   const entry = await s.logService(car.id, { component: 'engine_oil', date: daysAgo(0), odometer: '50000', cost: 250.5, service_provider: 'Kofi' });
-  assert.equal(entry.next_service_odometer, 60000);
+  assert.equal(entry.next_service_odometer, 55000);
   assert.equal((await vital(s, car.id, 'engine_oil')).status, 'Good');
   assert.deepEqual((await vital(s, car.id, 'engine_oil')).extra_data, { engineOilColorIndex: 3 });
   await s.logService(car.id, { component: 'engine_oil', date: daysAgo(500), odometer: 20000 });
@@ -91,8 +94,8 @@ test('logging a service adds history and resets the countdown', options, async (
 test('components that do not apply are hidden', options, async () => {
   const s = as(ALICE);
   const keys = async (extra) => (await s.getVitals((await newVehicle(s, extra)).id)).vitals.map((v) => v.component);
-  assert.equal((await keys({})).length, 23);
-  assert.equal((await keys({ transmission: 'Manual' })).length, 24);
+  assert.equal((await keys({})).length, 24);
+  assert.equal((await keys({ transmission: 'Manual' })).length, 25);
   const electric = await keys({ fuel_type: 'Electric' });
   assert.ok(!electric.includes('engine_oil') && electric.includes('brake_pads'));
   assert.ok(!(await keys({ fuel_type: 'Diesel' })).includes('spark_plugs'));
@@ -101,7 +104,7 @@ test('components that do not apply are hidden', options, async () => {
 test('bad input is rejected', options, async () => {
   const s = as(ALICE);
   const car = await newVehicle(s);
-  await assert.rejects(s.updateVehicle(car.id, { odometer: 10 }), /cannot go below/);
+  assert.equal((await s.updateVehicle((await newVehicle(s)).id, { odometer: 10 })).odometer, 10, 'owners can correct a mistyped odometer');
   await assert.rejects(s.logService(car.id, { component: 'tires', date: '2099-01-01', odometer: 1 }), /future/);
   await assert.rejects(s.logService(car.id, { component: 'tires', date: daysAgo(1), odometer: 99999 }), /above the current odometer/);
   await assert.rejects(s.logService(car.id, { component: 'tires', date: daysAgo(1), odometer: '' }), /Enter the service date/);
