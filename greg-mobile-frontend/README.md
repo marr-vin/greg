@@ -7,7 +7,7 @@ This is the mobile frontend, for Android and iPhone.
 ## What it does
 
 - **Garage:** your cars, their odometer readings, and the parts that need attention
-- **Vitals:** 18 parts, with service history and what is overdue, due or good
+- **Vitals:** 20 parts, with service history, what is overdue or due soon, picture checks and warning signs
 - **Fuel:** a fill-up log, trip estimates based on your own driving, and trip dates with a reminder
 - **Map:** mechanics and fuel stations nearby
 - **Emergency:** Ghana's emergency numbers, 19 guides and two checklists

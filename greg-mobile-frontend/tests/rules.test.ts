@@ -3,6 +3,9 @@ import { PARTS, TIERS_COMPLETE } from '@/data/components';
 import { addService, countsText, nextByDistance, parseData, partState, partStates, removeVehicle, visibleParts } from '@/lib/data';
 import { categoryHeadline, categoryStates, tally } from '@/lib/categories';
 import { CATEGORIES } from '@/data/groups';
+import { ADVICE } from '@/data/advice';
+import { CONDITIONS } from '@/data/components';
+import { toggleSign } from '@/lib/alerts';
 import { addMonths, daysBetween } from '@/lib/dates';
 import { formatNumber, parseNumber } from '@/lib/format';
 import { averageUse, fillUpsNeeded, predictFuel } from '@/lib/fuel';
@@ -54,10 +57,10 @@ describe('fuel', () => {
   test('zero trip', () => { expect(predictFuel([log, log], 0)).toBeNull(); });
 });
 describe('vehicles', () => {
-  test('18 parts; electric and diesel hide the right ones', () => {
-    expect(PARTS).toHaveLength(18); expect(new Set(PARTS.map((p) => p.key)).size).toBe(18);
+  test('20 parts; electric and diesel hide the right ones', () => {
+    expect(PARTS).toHaveLength(20); expect(new Set(PARTS.map((p) => p.key)).size).toBe(20);
     const keys = (fuel: 'Petrol' | 'Electric' | 'Diesel', restored: string[] = []) => visibleParts({ fuel, restored }).map((p) => p.key);
-    expect(keys('Petrol')).toHaveLength(18);
+    expect(keys('Petrol')).toHaveLength(20);
     for (const k of ['engine_oil', 'spark_plugs', 'exhaust_emissions', 'fuel_system']) expect(keys('Electric')).not.toContain(k);
     expect(keys('Diesel')).not.toContain('spark_plugs'); expect(keys('Electric', ['engine_oil'])).toContain('engine_oil');
   });
@@ -75,7 +78,7 @@ describe('vehicles', () => {
     expect(addService(garage(), service('tires', TODAY, 85000)).vehicles[0].odometer).toBe(85000); expect(addService(garage(), service('tires', TODAY, 100)).vehicles[0].odometer).toBe(84210);
   });
   test('summary and sort', () => {
-    const d = garage({ services: [service('engine_oil', '2026-12-01', 70000), service('brake_fluid', '2026-12-01', 45000), service('battery', '2026-12-01', 25000)] });
+    const d = garage({ services: [service('engine_oil', '2026-12-01', 70000), service('brake_fluid', '2026-12-01', 45000), service('air_filter', '2026-12-01', 66000)] });
     const s = partStates(d, d.vehicles[0], TODAY);
     expect(s[0].part.key).toBe('engine_oil'); expect(countsText(s)).toBe('1 overdue, 2 due soon'); expect(nextByDistance(s)!.part.key).toBe('brake_fluid');
   });
@@ -134,11 +137,51 @@ describe('categories', () => {
   test('every part has a section', () => { expect([...new Set(CATEGORIES.flatMap((c) => Object.keys(c.parts)))].sort()).toEqual(PARTS.map((p) => p.key).sort()); });
   test('totals count brake fluid once, though two sections show it', () => {
     const d = garage({ services: [service('brake_fluid', '2020-01-01', 1000)] }), s = partStates(d, d.vehicles[0], '2027-01-01'), all = categoryStates(s);
-    expect(tally(s)).toEqual({ overdue: 1, dueSoon: 0, upToDate: 0, tracked: 1 }); expect(all.filter((c) => c.overdue).map((c) => c.id)).toEqual(['fluids', 'brakes']);
+    expect(tally(s)).toEqual({ urgent: 0, overdue: 1, dueSoon: 0, upToDate: 0, tracked: 1 }); expect(all.filter((c) => c.overdue).map((c) => c.id)).toEqual(['fluids', 'brakes']);
     expect(all[0].states[0].part.key).toBe('brake_fluid'); expect(all.map((c) => categoryHeadline(c.states)).slice(0, 2)).toEqual(['1 part is overdue', 'No service dates yet']);
   });
   test('an electric car is not told about oil', () => {
     const d = garage({ vehicles: [car({ fuel: 'Electric' })] }), fluids = categoryStates(partStates(d, d.vehicles[0], '2027-01-01')).find((c) => c.id === 'fluids')!;
-    expect(fluids.summary).toBe('Coolant, brake fluid');
+    expect(fluids.summary).toBe('Coolant, gearbox');
   });
+});
+describe('warning signs and pictures', () => {
+  const state = (d: ReturnType<typeof garage>, part: string) => partState(d, d.vehicles[0], part, TODAY);
+  const pick = (part: string, value: string, date = TODAY) => ({ v1: { [part]: { value, date } } });
+  const fresh = [service('engine_oil', '2026-12-01', 84000)];
+  test('every entry belongs to a real part, and ids are unique', () => {
+    const keys = PARTS.map((p) => p.key);
+    for (const [k, a] of Object.entries(ADVICE)) { expect(keys).toContain(k); expect(new Set(a.signs.map((x) => x.id)).size).toBe(a.signs.length); }
+    for (const [k, c] of Object.entries(CONDITIONS)) { expect(keys).toContain(k); for (const o of c.options) expect(!!o.picture !== !!o.image).toBe(true); for (const o of c.options) expect(!!o.reason).toBe(o.level !== 'ok'); }
+    expect(keys.filter((k) => !ADVICE[k]).sort()).toEqual(['brake_fluid', 'safety_airbags']);
+  });
+  test('amber, brown and black oil lead to good, check soon and act now', () => {
+    expect(['1', '2', '3'].map((v) => state(garage({ services: fresh, conditions: pick('engine_oil', v) }), 'engine_oil').status)).toEqual(['good', 'check_soon', 'act_now']);
+  });
+  test('black oil alone is only a check on a diesel', () => {
+    expect(state(garage({ vehicles: [car({ fuel: 'Diesel' })], services: fresh, conditions: pick('engine_oil', '3') }), 'engine_oil').status).toBe('check_soon');
+  });
+  test('a mild sign never hides that something is overdue; a serious one outranks it', () => {
+    const late = [service('battery', '2020-01-01', 1000)], base = garage({ services: late });
+    const mild = toggleSign(base, 'v1', 'battery', 'crank', TODAY), bad = toggleSign(mild, 'v1', 'battery', 'damage', TODAY);
+    expect(state(mild, 'battery')).toMatchObject({ status: 'overdue', alert: { level: 'soon' } });
+    expect(state(bad, 'battery')).toMatchObject({ status: 'act_now', schedule: 'overdue', note: 'Swelling, leaks or a rotten-egg smell and 1 more' });
+    expect(toggleSign(toggleSign(bad, 'v1', 'battery', 'damage', TODAY), 'v1', 'battery', 'crank', TODAY).signs).toEqual({ v1: {} });
+  });
+  test('a part with no dates still raises an alert', () => { expect(state(toggleSign(garage(), 'v1', 'brake_pads', 'grind', TODAY), 'brake_pads').status).toBe('act_now'); });
+  test('a service clears older reports, but adding an old one does not', () => {
+    const d = toggleSign(garage({ conditions: pick('engine_oil', '3') }), 'v1', 'engine_oil', 'noise', TODAY);
+    const done = addService(d, service('engine_oil', TODAY, 84210)), old = addService(d, service('engine_oil', '2026-01-01', 70000));
+    expect([done.conditions, done.signs]).toEqual([{ v1: {} }, { v1: {} }]); expect(state(done, 'engine_oil').status).toBe('good');
+    expect(state(old, 'engine_oil').status).toBe('act_now');
+  });
+  test('pictures saved before pictures counted are ignored once a later service exists', () => {
+    expect(state(garage({ services: fresh, conditions: pick('engine_oil', '3', '2026-11-01') }), 'engine_oil').status).toBe('good');
+  });
+  test('reports reach reminders without losing the due date, and go with the vehicle', () => {
+    const d = toggleSign(garage({ services: fresh }), 'v1', 'engine_oil', 'noise', TODAY), out = planReminders(d, TODAY);
+    expect(out[0]).toMatchObject({ title: 'Toyota Corolla 2020 needs attention', body: 'Engine oil' }); expect(out.map((x) => x.title)).toContain('Engine oil is due today');
+    expect(removeVehicle(d, 'v1').signs).toEqual({});
+  });
+  test('older saved data without signs still opens', () => { const { signs: _s, ...old } = garage(); expect(parseData(JSON.stringify(old)).signs).toEqual({}); });
 });

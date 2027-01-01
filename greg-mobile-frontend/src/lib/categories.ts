@@ -1,12 +1,13 @@
 import { CATEGORIES, type Category } from '@/data/groups';
 import type { PartState } from './data';
 import { statusCounts } from './data';
-export type CategoryState = Category & { states: PartState[]; summary: string; overdue: number; dueSoon: number; upToDate: number; tracked: number };
+export type CategoryState = Category & { states: PartState[]; summary: string; urgent: number; overdue: number; dueSoon: number; upToDate: number; tracked: number };
 /** Parts without a record come last, because the ones with dates say more. */
 const recordFirst = (states: PartState[]) => [...states.filter((s) => s.status !== 'no_record'), ...states.filter((s) => s.status === 'no_record')];
 export function tally(states: PartState[]) {
   const c = statusCounts(states);
-  return { overdue: c.overdue, dueSoon: c.due + c.due_soon, upToDate: c.good, tracked: states.length - c.no_record };
+  // Reported problems join the group they are as urgent as.
+  return { urgent: c.act_now, overdue: c.overdue, dueSoon: c.due + c.due_soon + c.check_soon, upToDate: c.good, tracked: states.length - c.no_record };
 }
 /** Leaves out parts this vehicle doesn't have, and sections left with nothing in them. */
 export function categoryStates(states: PartState[]): CategoryState[] {
@@ -17,8 +18,9 @@ export function categoryStates(states: PartState[]): CategoryState[] {
   }).filter((c) => c.states.length);
 }
 export function categoryHeadline(states: PartState[]): string {
-  const { overdue, dueSoon, upToDate, tracked } = tally(states);
+  const { urgent, overdue, dueSoon, upToDate, tracked } = tally(states);
+  if (urgent) return `${urgent} ${urgent === 1 ? 'part needs' : 'parts need'} attention now`;
   if (overdue) return `${overdue} ${overdue === 1 ? 'part is' : 'parts are'} overdue`;
   if (dueSoon) return `${dueSoon} ${dueSoon === 1 ? 'part is' : 'parts are'} due soon`;
-  return !tracked ? 'No service dates yet' : upToDate === tracked ? 'Everything with a date is up to date' : 'Add how often these need service';
+  return !tracked ? 'No service dates yet' : upToDate === tracked ? 'Everything with a date is up to date' : 'Nothing is due';
 }

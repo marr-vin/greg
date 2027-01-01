@@ -17,7 +17,9 @@ export function planReminders(d: AppData, today: ISODate): Reminder[] {
     const name = vehicleName(v);
     const now: string[] = [];
     for (const s of partStates(d, v, today)) {
-      if (s.status === 'overdue' || s.status === 'due') { now.push(s.part.label); continue; }
+      const late = s.schedule === 'overdue' || s.schedule === 'due';
+      if (late || s.alert) now.push(s.part.label);
+      if (late) continue;
       if (!s.dueDate) continue;
       const soon = addDays(s.dueDate, -6);
       if (soon > today) out.push({ date: soon, title: `${s.part.label} is due soon`, body: `${name}: due in 6 days.` });

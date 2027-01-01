@@ -3,10 +3,10 @@ import type { IconName } from '@/components/ui';
 export type Category = { id: string; name: string; icon: IconName; parts: Record<string, string | null> };
 /** Brake fluid sits in two sections because people look for it in both. Totals count it once. */
 export const CATEGORIES: Category[] = [
-  { id: 'fluids', name: 'Fluids & lubrication', icon: 'oil', parts: { engine_oil: 'oil', coolant: 'coolant', brake_fluid: 'brake fluid', transmission_fluid: null } },
-  { id: 'electrical', name: 'Electrical system', icon: 'car-battery', parts: { battery: 'battery', alternator_starter: 'alternator, starter', spark_plugs: null } },
-  { id: 'brakes', name: 'Brakes & tyres', icon: 'tire', parts: { brake_fluid: 'brake fluid', tires: 'tyres', wheel_alignment: null } },
-  { id: 'exterior', name: 'Exterior & visibility', icon: 'wiper', parts: { windshield_wipers: 'wipers', lights_bulbs: 'lights, bulbs' } },
+  { id: 'fluids', name: 'Fluids & lubrication', icon: 'oil', parts: { engine_oil: 'oil', coolant: 'coolant', brake_fluid: null, transmission_fluid: 'gearbox' } },
+  { id: 'electrical', name: 'Electrical system', icon: 'car-battery', parts: { battery: 'battery', alternator_starter: 'alternator', spark_plugs: null } },
+  { id: 'brakes', name: 'Brakes & tyres', icon: 'tire', parts: { brake_pads: 'brake pads', tires: 'tyres', brake_fluid: null, wheel_alignment: null } },
+  { id: 'exterior', name: 'Exterior & visibility', icon: 'wiper', parts: { windshield: 'windshield', windshield_wipers: 'wipers', lights_bulbs: 'lights' } },
   { id: 'mechanical', name: 'Mechanical components', icon: 'cog', parts: { steering_suspension: 'steering, suspension', timing_system: 'timing', fuel_system: null, air_filter: null, exhaust_emissions: null } },
   { id: 'cabin', name: 'Cabin & safety', icon: 'car-seat', parts: { safety_airbags: 'airbags', ac_system: 'air conditioning' } },
 ];

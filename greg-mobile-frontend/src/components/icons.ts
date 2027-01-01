@@ -1,6 +1,6 @@
 import type { IconName } from './ui';
 export const PART_ICON: Record<string, IconName> = {
-  engine_oil: 'oil', brake_fluid: 'car-brake-fluid-level', coolant: 'car-coolant-level', battery: 'car-battery', timing_system: 'cog-transfer', transmission_fluid: 'car-shift-pattern', air_filter: 'air-filter', tires: 'tire', fuel_system: 'gas-station',
+  engine_oil: 'oil', brake_fluid: 'car-brake-fluid-level', brake_pads: 'car-brake-worn-linings', windshield: 'car-windshield-outline', coolant: 'car-coolant-level', battery: 'car-battery', timing_system: 'cog-transfer', transmission_fluid: 'car-shift-pattern', air_filter: 'air-filter', tires: 'tire', fuel_system: 'gas-station',
   spark_plugs: 'flash', windshield_wipers: 'wiper', steering_suspension: 'steering', safety_airbags: 'airbag', lights_bulbs: 'car-light-high', wheel_alignment: 'axis-arrow', alternator_starter: 'engine', exhaust_emissions: 'smoke', ac_system: 'air-conditioner',
 };
 export const GUIDE_ICON: Record<string, IconName> = {

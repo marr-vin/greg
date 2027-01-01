@@ -7,12 +7,12 @@ import { categoryHeadline, categoryStates } from '@/lib/categories';
 import { remainingText, STATUS_LABEL } from '@/lib/status';
 import { useGarage } from '@/state/GarageStore';
 
-/** One section of Vitals, or every overdue part when the id is "overdue". */
+/** One section of Vitals, or every overdue or urgent part when the id is "overdue". */
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { phase, vehicle, states } = useGarage();
   const [part, setPart] = useState<string | null>(null);
-  const found = id === 'overdue' ? { name: 'Overdue', states: states.filter((s) => s.status === 'overdue') } : categoryStates(states).find((c) => c.id === id);
+  const found = id === 'overdue' ? { name: 'Needs attention', states: states.filter((s) => s.status === 'overdue' || s.status === 'act_now') } : categoryStates(states).find((c) => c.id === id);
   const header = <BackHeader title={found?.name ?? 'Vitals'} />;
   if (phase === 'loading') return <Screen header={header}><Loading label="Loading parts" /></Screen>;
   if (!vehicle || !found) return <Screen header={header}><Empty icon="car-wrench" title="Nothing here" body="Go back to Vitals and pick a category." /></Screen>;

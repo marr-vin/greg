@@ -53,9 +53,9 @@ test('vitals: overdue shows, logging a service makes it up to date', async () =>
   await open('/vitals', garage({ services: [service('engine_oil', '2020-01-01', 1000)] }));
   expect(screen.getByLabelText('Up to date, 0')).toBeTruthy();
   await fireEvent.press(screen.getByText('Engine oil is overdue')); await settle(); expect(screen.getByText('Which one looks like your dipstick?')).toBeTruthy();
-  await press('2. Brown'); await press('Log service'); await press('Save service'); await press('Go back');
+  await press('Black'); expect(screen.getAllByText('Act now')).toHaveLength(2); await press('Log service'); await press('Save service'); await press('Go back');
   await settle(); expect(screen.getByLabelText('Up to date, 1')).toBeTruthy(); expect(screen.queryByText('Engine oil is overdue')).toBeNull(); expect(screen.getByText('Maintenance categories')).toBeTruthy();
-  const d = await saved(); expect(d.services.at(-1)).toMatchObject({ part: 'engine_oil', date: todayISO(), odometer: 84210 }); expect(d.conditions.v1.engine_oil.value).toBe('2');
+  const d = await saved(); expect(d.services.at(-1)).toMatchObject({ part: 'engine_oil', date: todayISO(), odometer: 84210 }); expect(d.conditions.v1).toEqual({});
 });
 test('vitals: a category opens its own page, and a part opens from there', async () => {
   await open('/vitals', garage());
@@ -68,6 +68,16 @@ test('vitals: a category opens its own page, and a part opens from there', async
 test('vitals: several overdue parts open as one list', async () => {
   await open('/vitals', garage({ services: [service('engine_oil', '2020-01-01', 1000), service('tires', '2020-01-01', 1000)] }));
   await fireEvent.press(screen.getByText('2 parts are overdue')); await settle(); expect(screen).toHavePathname('/category/overdue'); expect(screen.getAllByLabelText(/, Overdue, /)).toHaveLength(2);
+});
+test('a ticked warning sign alerts on the part, Vitals and Garage, and unticking clears it', async () => {
+  await open('/vitals?part=brake_pads', garage()); await press(/^Grinding/); await settle();
+  expect(screen.getByText(/^Stop driving and get the brakes repaired now/)).toBeTruthy(); expect((await saved()).signs.v1.brake_pads.ids).toEqual(['grind']);
+  await press('Go back'); await settle(); expect(screen.getByText('Brake pads needs attention now')).toBeTruthy(); await fireEvent.press(screen.getAllByText('Garage')[0]); await settle(); expect(screen.getByText('1 part needs attention')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Brake pads')); await settle(); await press(/^Grinding/); await settle(); expect((await saved()).signs.v1).toEqual({});
+});
+test('coolant warns about plain water, and checks are called checks', async () => {
+  await open('/vitals?part=coolant', garage()); expect(screen.getByText('Don’t fill it with plain water')).toBeTruthy(); await press('Go back'); await settle();
+  await open('/vitals?part=lights_bulbs', garage()); await press('Log a check'); await press('Save check'); expect(screen.getByText('Check saved')).toBeTruthy();
 });
 test('part page: the gauge says what is left in words', async () => {
   await open('/vitals?part=engine_oil', garage({ services: [service('engine_oil', todayISO(), 84000)] }));
@@ -89,7 +99,7 @@ test('vitals: electric cars hide engine parts, and they can be put back', async 
   await settle(); expect((await saved()).vehicles[0].restored).toEqual(['engine_oil']);
 });
 test('vitals: an owner can set a missing interval', async () => {
-  await open('/vitals?part=ac_system', garage({ services: [service('ac_system', '2020-01-01', null)] }));
+  await open('/vitals?part=safety_airbags', garage({ services: [service('safety_airbags', '2020-01-01', null)] }));
   await press(/^No service interval yet/); await press('Save interval'); expect(screen.getByText(/Enter a distance/)).toBeTruthy();
   await type('Time between services, months', '12'); await press('Save interval');
   expect(screen.getByText('Every 12 months')).toBeTruthy(); expect(screen.getByText('Set by you')).toBeTruthy();

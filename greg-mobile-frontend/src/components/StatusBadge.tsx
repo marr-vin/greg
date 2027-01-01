@@ -6,7 +6,7 @@ import { T } from './ui';
 /** One place decides what each status looks like. `fill` is for dots and bars, `tint` sits behind words and icons. */
 export function useStatusLook() {
   const { colors } = useTheme();
-  return (s: Status) => (s === 'overdue' ? { fill: colors.bad, tint: colors.badTint } : s === 'due' || s === 'due_soon' ? { fill: colors.warn, tint: colors.warnTint }
+  return (s: Status) => (s === 'overdue' || s === 'act_now' ? { fill: colors.bad, tint: colors.badTint } : s === 'due' || s === 'due_soon' || s === 'check_soon' ? { fill: colors.warn, tint: colors.warnTint }
     : s === 'good' ? { fill: colors.good, tint: colors.goodTint } : { fill: colors.control, tint: colors.sunken });
 }
 /** Always a word with the dot, so the colour never has to be told apart. */

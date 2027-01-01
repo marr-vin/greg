@@ -3,6 +3,7 @@ import { type Paint, type Shape } from './looks';
 import type { ISODate } from './dates';
 import type { FuelLog } from './fuel';
 import type { Trip } from './trips';
+import { clearReports, partAlert, type Noticed, type PartAlert } from './alerts';
 import { evaluate, NEEDS_ATTENTION, STATUS_ORDER, type Evaluation, type Status } from './status';
 
 export type Habits = { dailyKm: number; environment: 'city' | 'highway' | 'mixed'; daysPerWeek: number; heavyTraffic: boolean; heavyLoads: boolean; roughRoads: boolean };
@@ -23,11 +24,11 @@ export type Task = { id: string; vehicleId: string; title: string; due: ISODate 
 export type Prefs = { theme: 'system' | 'light' | 'dark'; reminders: boolean; name: string; onboarded: boolean };
 export type AppData = {
   version: 1; vehicles: Vehicle[]; activeId: string | null; services: ServiceRecord[];
-  conditions: Record<string, Record<string, Condition>>; fuelLogs: FuelLog[]; tasks: Task[]; trips: Trip[];
+  conditions: Record<string, Record<string, Condition>>; signs: Record<string, Record<string, Noticed>>; fuelLogs: FuelLog[]; tasks: Task[]; trips: Trip[];
   ticks: Record<string, boolean>; prefs: Prefs;
 };
 export const emptyData = (): AppData => ({
-  version: 1, vehicles: [], activeId: null, services: [], conditions: {}, fuelLogs: [], tasks: [], trips: [], ticks: {},
+  version: 1, vehicles: [], activeId: null, services: [], conditions: {}, signs: {}, fuelLogs: [], tasks: [], trips: [], ticks: {},
   prefs: { theme: 'system', reminders: false, name: '', onboarded: false },
 });
 
@@ -49,14 +50,14 @@ export const patchVehicle = (d: AppData, id: string, patch: Partial<Vehicle>): A
 /** Removes everything that belongs to the vehicle, not just the vehicle. */
 export function removeVehicle(d: AppData, id: string): AppData {
   const vehicles = d.vehicles.filter((v) => v.id !== id);
-  const { [id]: _gone, ...conditions } = d.conditions;
+  const { [id]: _gone, ...conditions } = d.conditions, { [id]: _seen, ...signs } = d.signs;
   const keep = <T extends { vehicleId: string }>(list: T[]) => list.filter((x) => x.vehicleId !== id);
-  return { ...d, vehicles, conditions, services: keep(d.services), fuelLogs: keep(d.fuelLogs), tasks: keep(d.tasks), trips: keep(d.trips), activeId: d.activeId === id ? (vehicles[0]?.id ?? null) : d.activeId };
+  return { ...d, vehicles, conditions, signs, services: keep(d.services), fuelLogs: keep(d.fuelLogs), tasks: keep(d.tasks), trips: keep(d.trips), activeId: d.activeId === id ? (vehicles[0]?.id ?? null) : d.activeId };
 }
-/** Saving a service at a higher reading also moves the vehicle's odometer forward. */
+/** Saving a service at a higher reading also moves the vehicle's odometer forward, and clears what was reported before it. */
 export function addService(d: AppData, s: ServiceRecord): AppData {
   const v = d.vehicles.find((x) => x.id === s.vehicleId);
-  const next = { ...d, services: [...d.services, s] };
+  const next = clearReports({ ...d, services: [...d.services, s] }, s.vehicleId, s.part, s.date);
   return v && s.odometer !== null && s.odometer > v.odometer ? patchVehicle(next, v.id, { odometer: s.odometer }) : next;
 }
 
@@ -69,13 +70,18 @@ export const serviceHistory = (d: AppData, vehicleId: string, part: string) =>
   d.services.filter((s) => s.vehicleId === vehicleId && s.part === part)
     .sort((a, b) => b.date.localeCompare(a.date) || (b.odometer ?? -1) - (a.odometer ?? -1));
 
-export type PartState = Evaluation & { part: PartDefinition; interval: Interval | null; customInterval: boolean; last: ServiceRecord | null };
+/** `status` is what to show. `schedule` is what the dates and distance say on their own. */
+export type PartState = Evaluation & { schedule: Status; alert: PartAlert | null; part: PartDefinition; interval: Interval | null; customInterval: boolean; last: ServiceRecord | null };
 export function partState(d: AppData, v: Vehicle, key: string, today: ISODate): PartState {
   const part = PART_BY_KEY[key];
   const custom = v.intervals[key];
   const interval = custom ?? part.interval;
   const last = serviceHistory(d, v.id, key)[0] ?? null;
-  return { part, interval, customInterval: !!custom, last, ...evaluate(interval, last, v.odometer, today) };
+  const plan = evaluate(interval, last, v.odometer, today), alert = partAlert(d, v, key, last?.date ?? null);
+  // A report outranks the schedule, except that something already overdue or due stays that way for a mild sign.
+  const raised = alert?.level === 'now' ? 'act_now' : alert && plan.status !== 'overdue' && plan.status !== 'due' ? 'check_soon' : null;
+  const note = alert && raised ? alert.reasons[0] + (alert.reasons.length > 1 ? ` and ${alert.reasons.length - 1} more` : '') : undefined;
+  return { part, interval, customInterval: !!custom, last, ...plan, schedule: plan.status, alert, ...(raised ? { status: raised, note } : null) };
 }
 export const partStates = (d: AppData, v: Vehicle, today: ISODate): PartState[] =>
   visibleParts(v).map((p) => partState(d, v, p.key, today))
@@ -88,7 +94,7 @@ export function statusCounts(states: PartState[]): Record<Status, number> {
 }
 export function countsText(states: PartState[]): string {
   const c = statusCounts(states);
-  const bits = [c.overdue && `${c.overdue} overdue`, (c.due + c.due_soon) && `${c.due + c.due_soon} due soon`].filter(Boolean);
+  const bits = [c.act_now && `${c.act_now} to act on now`, c.overdue && `${c.overdue} overdue`, (c.due + c.due_soon) && `${c.due + c.due_soon} due soon`, c.check_soon && `${c.check_soon} to check soon`].filter(Boolean);
   if (bits.length) return bits.join(', ');
   return c.no_record === states.length ? 'No service dates yet' : c.no_record ? `Nothing due, ${c.no_record} with no record` : 'Nothing due';
 }
