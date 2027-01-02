@@ -225,5 +225,5 @@ test('garage: Edit opens this car, and its name opens the list of cars', async (
 });
 test('Profile has its own place in the bottom bar, and the picture in Garage still opens it', async () => {
   await open('/', garage()); await press('Profile and settings'); await settle(); expect(screen).toHavePathname('/profile'); expect(screen.getByText('Appearance')).toBeTruthy();
-  await press('Go back'); await settle(); expect(screen).toHavePathname('/'); await fireEvent.press(screen.getAllByText('Profile').at(-1)!); await settle(); expect(screen).toHavePathname('/profile');
+  expect(screen.queryByLabelText('Go back')).toBeNull(); await fireEvent.press(screen.getAllByText('Garage').at(-1)!); await settle(); expect(screen).toHavePathname('/'); await fireEvent.press(screen.getAllByText('Profile').at(-1)!); await settle(); expect(screen).toHavePathname('/profile');
 });

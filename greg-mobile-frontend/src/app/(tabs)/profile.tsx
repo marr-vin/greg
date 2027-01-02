@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { Confirm } from '@/components/Sheet';
-import { BackHeader, Banner, Button, Card, Field, Icon, IconTile, Row, Screen, Segments, T, Toggle } from '@/components/ui';
+import { Banner, Button, Card, Field, Icon, IconTile, Row, Screen, Segments, T, TabHeader, Toggle } from '@/components/ui';
 import { cleanLine } from '@/lib/clean';
 import { allReminders } from '@/lib/reminders';
 import { requestReminders, syncReminders, type ReminderAccess } from '@/lib/notifications';
@@ -33,7 +33,7 @@ export default function Profile() {
     if (!problem) { void syncReminders([]); setName(null); router.dismissTo('/welcome'); }
   };
   const leave = async () => { setLeaving(false); const problem = await sync.logOut(); setLeaveError(problem); if (!problem) { setName(null); router.dismissTo('/welcome'); } };
-  return <Screen tabs header={<BackHeader title="Profile" />}>
+  return <Screen tabs header={<TabHeader title="Profile" />}>
     <View style={{ alignItems: 'center', gap: space.md }}>
       <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.sunken, alignItems: 'center', justifyContent: 'center' }}>{letters ? <T v="headline" accessibilityRole="none" maxFontSizeMultiplier={1.3} style={{ fontSize: 28, lineHeight: 34 }}>{letters}</T> : <Icon name="account-outline" size={40} color={colors.text} />}</View>
       <View><T v="headline" center>{data.prefs.name || 'Welcome to GREG'}</T>{auth.available ? null : <T center tone="textMuted">Not signed in</T>}</View></View>
