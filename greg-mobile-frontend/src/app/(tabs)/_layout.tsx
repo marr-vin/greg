@@ -7,7 +7,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { type } from '@/theme/tokens';
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Garage', icon: 'garage-variant' }, { name: 'vitals', title: 'Vitals', icon: 'car-wrench' },
-  { name: 'map', title: 'Map', icon: 'map-marker-radius' }, { name: 'emergency', title: 'Emergency', icon: 'alarm-light' },
+  { name: 'emergency', title: 'Emergency', icon: 'alarm-light' }, { name: 'map', title: 'Map', icon: 'map-marker-radius' },
   { name: 'profile', title: 'Profile', icon: 'account-circle' },
 ];
 export default function TabsLayout() {
