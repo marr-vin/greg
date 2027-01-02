@@ -77,9 +77,13 @@ test('losing the saved garage never deletes it online', async () => {
   await AsyncStorage.setItem('greg.data.v1', '{broken'); await AsyncStorage.setItem('greg.sync.v1', base!); await renderRouter('./src/app', { initialUrl: '/' }); await settle(3000);
   expect(server.fake.tables.vehicles).toHaveLength(1); expect((await saved()).vehicles).toHaveLength(1);
 });
-test('deleting everything without an email also deletes what is online', async () => {
-  await open(garage(), '/profile'); await press('Delete everything on this phone'); await press('Delete everything'); await settle(3000);
+test('an account without an email can be deleted too, here and online', async () => {
+  await open(garage(), '/profile'); await press('Delete my account'); await press('Delete my account'); await settle(3000);
   expect(server.rpc).toHaveBeenCalledWith('delete_my_account'); expect(server.fake.tables.vehicles).toHaveLength(0); expect((await saved()).vehicles).toHaveLength(0);
+});
+test('with no connection, deleting the account says so and keeps everything', async () => {
+  await open(garage(), '/profile'); expect(screen.queryByText(/Delete everything/)).toBeNull(); server.fake.state.offline = true; await press('Delete my account'); await press('Delete my account'); await settle(2000);
+  expect(screen.getByText(/Can't reach the server/)).toBeTruthy(); expect((await saved()).vehicles).toHaveLength(1); expect(server.fake.tables.vehicles).toHaveLength(1);
 });
 test('logging in while the guest garage is still being sent keeps the garage', async () => {
   await open(garage(), '/login', true); expect(server.auth.signInAnonymously).toHaveBeenCalledTimes(1); expect(server.fake.tables.vehicles).toHaveLength(0);
@@ -103,7 +107,7 @@ test('if the password is refused after the code, trying again does not need a ne
 test('clearing the phone during a save does not bring the old account back', async () => {
   await open(undefined, '/login'); server.fake.state.hold = true;
   await type('Email', 'ama@example.com'); await type('Password', 'x'); await press('Log in'); await settle(3000); await press(/profile/i); await settle(); await type('Your name', 'Ama'); await press('Save name'); await settle(3000);
-  await press('Delete everything on this phone'); await press('Delete everything'); await settle(1000); server.fake.state.hold = false; await settle(4000); expect(await AsyncStorage.getItem('greg.sync.v1')).toBeNull();
+  await press('Delete my account'); await press('Delete my account'); await settle(1000); server.fake.state.hold = false; await settle(4000); expect(await AsyncStorage.getItem('greg.sync.v1')).toBeNull();
 });
 test('server messages are put in plain words', () => {
   expect(friendlyError('Invalid login credentials')).toBe('That email and password do not match.'); expect(friendlyError('Network request failed')).toMatch(/connection/); expect(friendlyError('Token has expired or is invalid')).toMatch(/code/);

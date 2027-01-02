@@ -19,8 +19,8 @@ type Sync = {
   expired: boolean;
   /** Saves online, signs out, then clears this account from the phone. Returns what went wrong, if anything. */
   logOut: () => Promise<string | null>;
-  /** Clears this phone. With `account`, also deletes the account and everything saved online. Returns what went wrong, if anything. */
-  erase: (account: boolean) => Promise<string | null>;
+  /** Deletes the account, with or without an email, and everything saved in it, then clears this phone. Returns what went wrong, if anything. */
+  erase: () => Promise<string | null>;
 };
 const Context = createContext<Sync | null>(null);
 /** Keeps how this phone is set up, but nothing that belongs to a person. */
@@ -109,8 +109,11 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     // Off first, so the empty garage is neither sent online nor given a new ID.
     user.current = null; update((d) => { const b = blank(d); return { ...b, prefs: { ...b.prefs, onboarded: false } }; }); await forget(); return null;
   }, [syncNow, forget, update]);
-  const erase = useCallback(async (account: boolean) => {
-    if (account && user.current) { const { error } = await deleteAccount(); if (error) return error; }
+  const erase = useCallback(async () => {
+    // Never say it is gone when it is still online.
+    if (!user.current) return 'Log in again first, then delete your account.';
+    const { error } = await deleteAccount();
+    if (error) return error;
     user.current = null; update(emptyData); await forget(); return null;
   }, [deleteAccount, forget, update]);
   const value = useMemo<Sync>(() => ({ state: userId ? state : 'off', expired: available && checked && !userId && !!meta && !meta.guest, logOut, erase }), [userId, available, checked, state, meta, logOut, erase]);

@@ -18,7 +18,7 @@ export default function Profile() {
   const { data, setPrefs, today } = useGarage();
   const auth = useAuth(), sync = useSync(), { colors } = useTheme();
   const letters = data.prefs.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
-  const [typed, setName] = useState<string | null>(null), [nameError, setNameError] = useState<string | null>(null), [access, setAccess] = useState<ReminderAccess | null>(null), [wiping, setWiping] = useState(false), [leaving, setLeaving] = useState(false), [deleting, setDeleting] = useState(false), [leaveError, setLeaveError] = useState<string | null>(null);
+  const [typed, setName] = useState<string | null>(null), [nameError, setNameError] = useState<string | null>(null), [access, setAccess] = useState<ReminderAccess | null>(null), [leaving, setLeaving] = useState(false), [deleting, setDeleting] = useState(false), [leaveError, setLeaveError] = useState<string | null>(null);
   const name = typed ?? data.prefs.name; // null until edited, so a name that loads late still shows
   const saveName = () => { const bad = name.trim() ? displayName(name) : null; setNameError(bad); if (!bad) { setPrefs({ name: cleanLine(name) }); setName(null); } };
   const setReminders = async (on: boolean) => {
@@ -27,10 +27,9 @@ export default function Profile() {
     setAccess(answer); setPrefs({ reminders: answer === 'granted' });
   };
   const email = auth.user?.email ?? null, guest = !!auth.user?.guest;
-  // With no email there is no way back in, so clearing the phone also deletes what is saved online.
-  const wipe = async (account: boolean) => {
-    setWiping(false); setDeleting(false);
-    const problem = await sync.erase(account); setLeaveError(problem);
+  const remove = async () => {
+    setDeleting(false);
+    const problem = await sync.erase(); setLeaveError(problem);
     if (!problem) { void syncReminders([]); setName(null); router.dismissTo('/welcome'); }
   };
   const leave = async () => { setLeaving(false); const problem = await sync.logOut(); setLeaveError(problem); if (!problem) { setName(null); router.dismissTo('/welcome'); } };
@@ -52,10 +51,9 @@ export default function Profile() {
       {access === 'unsupported' ? <Banner text="This device can't show reminders. They work in the phone app." /> : null}
       {data.prefs.reminders && data.vehicles.some((v) => !v.usage) ? <Banner text="GREG can't see your mileage. Update the odometer often so distance reminders stay right." /> : null}
     </View>
-    <View style={{ gap: space.md }}><Banner text={email ? 'Your vehicles and records are saved online in your account, and on this phone.' : guest ? 'Your vehicles and records are saved online, and only you can see them. Without an email, you can only open them on this phone.' : 'Vehicles, service history, tasks, trips and fill-ups are stored on this phone only. Deleting the app deletes them.'} /><Button kind="secondary" title="Delete everything on this phone" icon="trash-can-outline" onPress={() => setWiping(true)} />{email ? <Button kind="plain" title="Delete my account" onPress={() => setDeleting(true)} /> : null}</View>
+    <View style={{ gap: space.md }}><Banner text={email ? 'Your vehicles and records are saved online in your account, and on this phone.' : guest ? 'Your vehicles and records are saved online, and only you can see them. Without an email, you can only open them on this phone.' : 'Vehicles, service history, tasks, trips and fill-ups are stored on this phone only. Deleting the app deletes them.'} />{auth.user ? <Button kind="plain" title="Delete my account" onPress={() => setDeleting(true)} /> : null}</View>
     <Card flush><Row first title="Version" right={<T tone="textMuted" tabular>{Constants.expoConfig?.version ?? "1.0.0"}</T>} /></Card>
     <Confirm open={leaving} title="Log out?" body="Your vehicles are saved online and will be removed from this phone. Log in again to get them back." action="Log out" onConfirm={() => void leave()} onClose={() => setLeaving(false)} />
-    <Confirm open={wiping} title="Delete everything?" body={email || sync.expired ? 'This clears GREG from this phone and logs you out. What is already saved online stays in your account.' : "Every vehicle, service record, task, trip and fill-up will be deleted. This can't be undone."} action="Delete everything" onConfirm={() => void wipe(guest)} onClose={() => setWiping(false)} />
-    <Confirm open={deleting} title="Delete your account?" body="Your account and everything saved in it will be deleted, here and online. This can't be undone." action="Delete my account" onConfirm={() => void wipe(true)} onClose={() => setDeleting(false)} />
+    <Confirm open={deleting} title="Delete your account?" body="Your account and everything saved in it will be deleted, here and online. This can't be undone." action="Delete my account" onConfirm={() => void remove()} onClose={() => setDeleting(false)} />
   </Screen>;
 }

@@ -15,7 +15,7 @@ Reviewed on 2 January 2027.
 - Supabase Auth stores only a salted bcrypt hash of each password. GREG never stores a password, on the phone or in its own tables. Don't hash in the app as well: the hash would simply become the password.
 - The login token is encrypted on the phone with a key in the keychain (`src/lib/vault.ts`).
 - Account IDs, including `profiles.greg_id`, are never shown in the app. An ID identifies a person. It gives no access.
-- Logging out or clearing the phone also removes damaged copies, put-aside garages and the last map search.
+- Logging out or deleting the account also removes damaged copies, put-aside garages and the last map search.
 
 ## Input
 
