@@ -13,7 +13,7 @@ const COLUMNS: Record<TableName, string> = {
 const PAGE = 1000;
 const check = <R,>(r: { data: R; error: { message: string } | null }): R => { if (r.error) throw new Error(r.error.message); return r.data; };
 
-export async function pull(db: SupabaseClient, userId: string): Promise<{ snapshot: Snapshot; gregId: string | null }> {
+export async function pull(db: SupabaseClient, userId: string): Promise<Snapshot> {
   const tables = emptyTables();
   await Promise.all(TABLES.map(async (t) => {
     const order = t === 'part_reports' ? 'component' : 'id';
@@ -25,10 +25,9 @@ export async function pull(db: SupabaseClient, userId: string): Promise<{ snapsh
       if (rows.length < PAGE) return;
     }
   }));
-  const profile = check(await db.from('profiles').select('display_name,checklist,greg_id').eq('id', userId).maybeSingle()) as { display_name: string; checklist: Record<string, boolean>; greg_id: string } | null;
+  const profile = check(await db.from('profiles').select('display_name,checklist').eq('id', userId).maybeSingle()) as { display_name: string; checklist: Record<string, boolean> } | null;
   // Through the app's own shape and back, so a default or a number written another way never looks like a change.
-  const snapshot = toSnapshot(fromSnapshot({ tables, profile: { display_name: profile?.display_name ?? '', checklist: profile?.checklist ?? {} } }, emptyData()));
-  return { snapshot, gregId: profile?.greg_id ?? null };
+  return toSnapshot(fromSnapshot({ tables, profile: { display_name: profile?.display_name ?? '', checklist: profile?.checklist ?? {} } }, emptyData()));
 }
 /** Sends the differences. Calls `saved` after each step, so a lost connection halfway never repeats or loses work. */
 export async function push(db: SupabaseClient, userId: string, want: Snapshot, have: Snapshot, saved: (now: Snapshot) => Promise<void>): Promise<void> {

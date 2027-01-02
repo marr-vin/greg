@@ -7,6 +7,7 @@
     "web": { "output": "single", "favicon": "./assets/favicon.png", "bundler": "metro" },
     "plugins": [
       "expo-router", "expo-font", "expo-notifications",
+      ["expo-secure-store", { "faceIDPermission": false }],
       ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 200, "backgroundColor": "#183B56" }],
       ["expo-location", { "locationWhenInUsePermission": "GREG uses your location to find mechanics and fuel stations near you.", "locationAlwaysAndWhenInUsePermission": false, "locationAlwaysPermission": false, "motionUsagePermission": false, "locationFullAccuracyPermission": false }]
     ],

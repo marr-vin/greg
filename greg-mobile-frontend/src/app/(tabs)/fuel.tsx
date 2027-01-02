@@ -12,6 +12,7 @@ import { doneFeedback } from '@/lib/haptics';
 import { paintHex } from '@/lib/looks';
 import type { Vehicle } from '@/lib/data';
 import { formatDate, type ISODate } from '@/lib/dates';
+import { cleanLine } from '@/lib/clean';
 import { formatNumber, km, newId, parseNumber, plural } from '@/lib/format';
 import { averageUse, fillUpsNeeded, predictFuel, type FuelLog } from '@/lib/fuel';
 import type { ReminderAccess } from '@/lib/notifications';
@@ -28,11 +29,11 @@ function LogSheet({ vehicle, onClose }: { vehicle: Vehicle; onClose: () => void 
   const { today, update } = useGarage();
   const [distance, setDistance] = useState(''), [litres, setLitres] = useState(''), [notes, setNotes] = useState('');
   const [date, setDate] = useState<ISODate | null>(today), [tried, setTried] = useState(false);
-  const e = { distance: check.positive(distance, 'the distance'), litres: check.positive(litres, 'the litres'), date: check.pastDate(date, today) };
+  const e = { distance: check.positive(distance, 'the distance', check.MAX.fillKm), litres: check.positive(litres, 'the litres', check.MAX.litres), date: check.pastDate(date, today, vehicle.year) };
   const save = () => {
     setTried(true);
     if (e.distance || e.litres || e.date || !date) return;
-    update((d) => ({ ...d, fuelLogs: [...d.fuelLogs, { id: newId(), vehicleId: vehicle.id, date, distance: parseNumber(distance)!, litres: parseNumber(litres)!, notes: notes.trim() }] }));
+    update((d) => ({ ...d, fuelLogs: [...d.fuelLogs, { id: newId(), vehicleId: vehicle.id, date, distance: parseNumber(distance)!, litres: parseNumber(litres)!, notes: cleanLine(notes) }] }));
     doneFeedback(); onClose();
   };
   return <Sheet open title="Log a fill-up" onClose={onClose} footer={<Button title="Save fill-up" onPress={save} />}>
@@ -57,7 +58,7 @@ function FuelFor({ vehicle, header }: { vehicle: Vehicle; header: React.ReactNod
   const [logging, setLogging] = useState(false), [removing, setRemoving] = useState<FuelLog | null>(null);
   const [planning, setPlanning] = useState<Trip | 'new' | null>(null), [access, setAccess] = useState<ReminderAccess | null>(null);
   const logs = data.fuelLogs.filter((l) => l.vehicleId === vehicle.id).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-  const needed = fillUpsNeeded(logs.length), average = averageUse(logs), error = trip.trim() ? check.positive(trip, 'the distance') : null, asked = error ? null : parseNumber(trip), result = asked === null ? null : predictFuel(logs, asked);
+  const needed = fillUpsNeeded(logs.length), average = averageUse(logs), error = trip.trim() ? check.positive(trip, 'the distance', check.MAX.tripKm) : null, asked = error ? null : parseNumber(trip), result = asked === null ? null : predictFuel(logs, asked);
   return <Screen tabs header={header}>
     <Card title="How far are you going?">
       {needed ? <><T v="strong">{needed}</T><T tone="textMuted">GREG uses your own fill-ups, so the estimate fits how you drive.</T><Button title="Log a fill-up" onPress={() => setLogging(true)} /></>

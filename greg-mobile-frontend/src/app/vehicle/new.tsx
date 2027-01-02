@@ -31,12 +31,14 @@ export default function NewVehicle() {
   const go = (s: Step) => { setTried(false); setStep(s); };
   const start = (s: Partial<Specs>) => { setSpecs({ ...blankSpecs, ...s }); go('specs'); };
   const errors = specErrors(specs), odometer = parseNumber(specs.odometer) ?? 0;
-  const dailyError = check.zeroOrMore(daily, 'the distance');
+  const dailyError = check.zeroOrMore(daily, 'the distance', check.MAX.dailyKm);
   const parts = useMemo(() => (specs.fuel ? visibleParts({ fuel: specs.fuel, restored: [] }) : []), [specs.fuel]);
   const entryError = (key: string): string | null => {
     const e = entries[key];
     if (!e || (!e.date && !e.reading.trim())) return null;
     if (!e.date) return 'Add the date too, or clear the reading';
+    const wrong = check.pastDate(e.date, today, parseNumber(specs.year));
+    if (wrong) return wrong;
     if (!e.reading.trim()) return null;
     return check.odometer(e.reading) ?? (parseNumber(e.reading)! > odometer ? `That is above your odometer (${km(odometer)})` : null);
   };
@@ -108,7 +110,7 @@ function Pick({ header, onStart }: { header: React.ReactNode; onStart: (s: Parti
     <Button kind="plain" title="Search by make and model instead" onPress={() => setByVin(false)} />
   </Screen>;
   return <Screen header={header}>
-    <View style={{ gap: space.lg }}><Field label="Search make or model" placeholder="Toyota Corolla" value={query} onChangeText={setQuery} autoCorrect={false} left={<Icon name="magnify" />} />
+    <View style={{ gap: space.lg }}><Field label="Search make or model" placeholder="Toyota Corolla" value={query} maxLength={60} onChangeText={setQuery} autoCorrect={false} left={<Icon name="magnify" />} />
       <Card flush><Row first title="Use a VIN" left={<IconTile name="barcode" />} right={<Icon name="chevron-right" />} onPress={() => setByVin(true)} /><Row title="Enter details myself" left={<IconTile name="pencil-outline" />} right={<Icon name="chevron-right" />} onPress={manual} /></Card></View>
     {found.length ? <Card flush title={q ? `Matches (${found.length})` : 'Quick picks'}>{found.slice(0, SHOWN).map((c, i) => <Row key={`${c.make} ${c.model}`} first={i === 0} title={`${c.make} ${c.model}`} detail={[c.engine, c.fuel?.toLowerCase(), c.transmission?.toLowerCase()].filter(Boolean).join(', ') || undefined} right={<Icon name="chevron-right" />}
         onPress={() => onStart({ make: c.make, model: c.model, engine: c.engine ?? '', fuel: (c.fuel as FuelType | undefined) ?? null, transmission: (c.transmission as Transmission | undefined) ?? null })} />)}

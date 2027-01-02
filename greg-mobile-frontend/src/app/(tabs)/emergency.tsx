@@ -21,7 +21,7 @@ export default function Emergency() {
     </View>
     <View style={{ gap: 14 }}>
       <T v="headline">What happened?</T>
-      <Field hideLabel label="Search an emergency" placeholder="Search an emergency" value={query} onChangeText={setQuery} autoCorrect={false} returnKeyType="search" right={searching ? <IconButton icon="close-circle" label="Clear search" color={colors.textMuted} onPress={() => setQuery('')} style={{ marginRight: -space.md }} /> : undefined} left={<Icon name="magnify" color={colors.text} />} />
+      <Field hideLabel label="Search an emergency" placeholder="Search an emergency" value={query} maxLength={60} onChangeText={setQuery} autoCorrect={false} returnKeyType="search" right={searching ? <IconButton icon="close-circle" label="Clear search" color={colors.textMuted} onPress={() => setQuery('')} style={{ marginRight: -space.md }} /> : undefined} left={<Icon name="magnify" color={colors.text} />} />
       {searching ? <Results query={query} onCall={call} /> : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
         {EMERGENCY_GROUPS.map((g) => <Shortcut key={g.id} icon={g.icon} name={g.name} color={g.urgent ? colors.bad : colors.primary} onPress={() => (g.guides.length === 1 ? openGuide(g.guides[0]) : router.push({ pathname: '/emergencies/[id]', params: { id: g.id } }))} />)}
         <Shortcut quiet icon="format-list-bulleted" name="All emergencies" color={colors.primary} onPress={() => router.push('/emergencies/all')} />

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import type { Vehicle } from '@/lib/data';
+import { cleanLine } from '@/lib/clean';
 import { formatDate, type ISODate } from '@/lib/dates';
 import { newId, parseNumber } from '@/lib/format';
 import { doneFeedback } from '@/lib/haptics';
@@ -22,12 +23,12 @@ export function TripSheet({ vehicle, trip, distance: start, onClose, onAccess }:
   const [date, setDate] = useState<ISODate | null>(trip?.date ?? null), [remind, setRemind] = useState<TripReminder>(trip?.remind ?? 'day');
   const [place, setPlace] = useState(trip?.place ?? ''), [distance, setDistance] = useState(trip ? (trip.distance === null ? '' : String(trip.distance)) : (start ?? ''));
   const [tried, setTried] = useState(false);
-  const e = { date: !date ? 'Pick a day for your trip' : date < today ? 'Choose today or a later date' : null, distance: distance.trim() ? check.positive(distance, 'the distance') : null };
+  const e = { date: !date ? 'Pick a day for your trip' : date < today ? 'Choose today or a later date' : null, distance: distance.trim() ? check.positive(distance, 'the distance', check.MAX.tripKm) : null };
   const late = !!date && remind !== 'none' && !tripReminderDate({ date, remind }, today, new Date().getHours());
   const save = async () => {
     setTried(true);
     if (e.date || e.distance || !date) return;
-    const next: Trip = { id: trip?.id ?? newId(), vehicleId: vehicle.id, date, place: place.trim(), distance: distance.trim() ? parseNumber(distance) : null, remind };
+    const next: Trip = { id: trip?.id ?? newId(), vehicleId: vehicle.id, date, place: cleanLine(place), distance: distance.trim() ? parseNumber(distance) : null, remind };
     update((d) => saveTrip(d, next, today));
     doneFeedback(); onClose();
     onAccess(remind === 'none' || late ? null : await requestReminders());

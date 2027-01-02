@@ -15,8 +15,10 @@ export function DateField({ label, value, onChange, today, future, error }: { la
   const cells = [...Array<null>(lead).fill(null), ...Array.from({ length: daysInMonth(y, m) }, (_, i) => i + 1)];
   while (cells.length % 7) cells.push(null);
   const pick = (d: ISODate) => { onChange(d); setOpen(false); };
-  const blocked = (d: ISODate) => (future ? d < today : d > today);
-  const move = (n: number) => setView((v) => addMonths(`${v.slice(0, 7)}-01`, n));
+  // Ten years ahead is plenty, and 1950 is the oldest car GREG takes.
+  const first = future ? today : '1950-01-01', last = future ? addMonths(today, 120) : today;
+  const blocked = (d: ISODate) => d < first || d > last;
+  const move = (n: number) => setView((v) => { const to = addMonths(`${v.slice(0, 7)}-01`, n), low = `${first.slice(0, 7)}-01`; return to < low ? low : to > last ? `${last.slice(0, 7)}-01` : to; });
   return <View style={{ gap: 6 }}>
     <T v="label">{label}</T>
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${value ? formatDate(value) : 'not set'}`} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => { Keyboard.dismiss(); setView(value ?? today); setOpen(!open); }}

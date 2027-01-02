@@ -10,6 +10,7 @@ import { Confirm, Sheet } from '@/components/Sheet';
 import { StatusBadge, useStatusLook } from '@/components/StatusBadge';
 import { Banner, Button, Card, CheckRow, Empty, Field, Icon, IconButton, IconTile, Loading, Row, Screen, T, TabHeader, type IconName } from '@/components/ui';
 import { needsAttention, nextByDistance, patchVehicle, removeVehicle, vehicleName, type Task, type Vehicle } from '@/lib/data';
+import { cleanLine } from '@/lib/clean';
 import { formatDate, type ISODate } from '@/lib/dates';
 import { formatNumber, km, newId, parseNumber } from '@/lib/format';
 import { paintHex } from '@/lib/looks';
@@ -17,7 +18,7 @@ import { doneFeedback } from '@/lib/haptics';
 import { fillUpsNeeded, predictFuel } from '@/lib/fuel';
 import { countdown, tripName, tripNeeds, upcomingTrips } from '@/lib/trips';
 import { remainingText } from '@/lib/status';
-import { newOdometer } from '@/lib/validate';
+import { newOdometer, words } from '@/lib/validate';
 import { useAuth } from '@/state/AuthContext';
 import { useGarage } from '@/state/GarageStore';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -69,8 +70,8 @@ function TaskSheet({ vehicle, onClose }: { vehicle: Vehicle; onClose: () => void
   const [due, setDue] = useState<ISODate | null>(null);
   const [error, setError] = useState<string | null>(null);
   const save = () => {
-    if (!title.trim()) return setError('Enter what needs doing');
-    update((d) => ({ ...d, tasks: [...d.tasks, { id: newId(), vehicleId: vehicle.id, title: title.trim(), due, done: false }] }));
+    const bad = words(title, 'Enter what needs doing'); if (bad) return setError(bad);
+    update((d) => ({ ...d, tasks: [...d.tasks, { id: newId(), vehicleId: vehicle.id, title: cleanLine(title), due, done: false }] }));
     onClose();
   };
   return <Sheet open title="Add a task" onClose={onClose} footer={<Button title="Save task" onPress={save} />}>

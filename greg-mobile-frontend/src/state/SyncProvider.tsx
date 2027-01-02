@@ -4,18 +4,17 @@ import { AppState } from 'react-native';
 import { emptyData, type AppData } from '@/lib/data';
 import { newId } from '@/lib/format';
 import { pull, push } from '@/lib/remote';
+import { asideKey, clearCopies } from '@/lib/storage';
 import { supabase } from '@/lib/supabase';
 import { fromSnapshot, merge, same, toSnapshot, withServerIds, type Snapshot } from '@/lib/sync';
 import { useAuth } from './AuthContext';
 import { useGarage } from './GarageStore';
 
 const KEY = 'greg.sync.v1';
-type Meta = { userId: string; base: Snapshot | null; gregId: string | null; /** No email linked, as far as we know. */ guest: boolean };
+type Meta = { userId: string; base: Snapshot | null; /** No email linked, as far as we know. */ guest: boolean };
 export type SyncState = 'off' | 'syncing' | 'saved' | 'waiting';
 type Sync = {
   state: SyncState;
-  /** The short ID people can read out. Null until the first connection. */
-  gregId: string | null;
   /** This garage belongs to an account with an email, and that login has run out. */
   expired: boolean;
   /** Saves online, signs out, then clears this account from the phone. Returns what went wrong, if anything. */
@@ -52,16 +51,16 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     const id = me.id;
     setState('syncing');
     try {
-      const last = metaNow.current, start = { userId: id, base: null, gregId: null, guest: me.guest };
+      const last = metaNow.current, start = { userId: id, base: null, guest: me.guest };
       if (last && last.userId !== id && last.guest) {
         // The garage was kept under an ID with no email. It is this person's, so it moves into the account they are in now.
         update((d) => withServerIds(d, newId, true)); await remember(start);
       } else if (last && last.userId !== id) {
         // It belongs to someone with their own login. Put it aside, and never send it to this account.
         let theirs = ''; update((d) => { theirs = JSON.stringify(d); return d; });
-        await AsyncStorage.setItem(`greg.data.account.${last.userId}`, theirs); update(blank); await remember(start);
+        await AsyncStorage.setItem(asideKey(last.userId), theirs); update(blank); await remember(start);
       }
-      const { snapshot: remote, gregId } = await pull(db, id);
+      const remote = await pull(db, id);
       if (user.current?.id !== id) return false;
       const base = metaNow.current?.userId === id ? metaNow.current.base : null;
       let want: Snapshot | null = null;
@@ -73,7 +72,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       const keep = async (now: Snapshot) => {
         // Someone logged in or out while this was being sent. Their garage must not be filed under the old account.
         if (user.current?.id !== id) throw new Error('Account changed');
-        await remember({ userId: id, base: now, gregId, guest: me.guest });
+        await remember({ userId: id, base: now, guest: me.guest });
       };
       await keep(remote);
       await push(db, id, want!, remote, keep);
@@ -104,7 +103,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     return () => { here = false; clearTimeout(timer); };
   }, [needsId, startGuest]);
 
-  const forget = useCallback(async () => { user.current = null; await authLogOut(); await remember(null); setState('off'); }, [authLogOut, remember]);
+  const forget = useCallback(async () => { user.current = null; await authLogOut(); await remember(null); await clearCopies(); setState('off'); }, [authLogOut, remember]);
   const logOut = useCallback(async () => {
     if (!(await syncNow())) return "Your latest changes aren't saved online yet. Connect to the internet, then log out.";
     // Off first, so the empty garage is neither sent online nor given a new ID.
@@ -114,7 +113,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     if (account && user.current) { const { error } = await deleteAccount(); if (error) return error; }
     user.current = null; update(emptyData); await forget(); return null;
   }, [deleteAccount, forget, update]);
-  const value = useMemo<Sync>(() => ({ state: userId ? state : 'off', gregId: meta?.gregId ?? null, expired: available && checked && !userId && !!meta && !meta.guest, logOut, erase }), [userId, available, checked, state, meta, logOut, erase]);
+  const value = useMemo<Sync>(() => ({ state: userId ? state : 'off', expired: available && checked && !userId && !!meta && !meta.guest, logOut, erase }), [userId, available, checked, state, meta, logOut, erase]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useSync(): Sync {

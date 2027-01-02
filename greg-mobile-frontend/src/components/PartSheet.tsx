@@ -5,6 +5,7 @@ import { ADVICE, type Sign } from '@/data/advice';
 import { CONDITIONS, PART_BY_KEY, REFERENCE_PHOTO } from '@/data/components';
 import { pictureMeaning, toggleSign } from '@/lib/alerts';
 import { addService, partState, patchVehicle, serviceHistory, type Vehicle } from '@/lib/data';
+import { cleanNotes } from '@/lib/clean';
 import { formatDate, type ISODate } from '@/lib/dates';
 import { km, newId, parseNumber } from '@/lib/format';
 import { gaugeText, intervalText, remainingBoth, usedShare } from '@/lib/status';
@@ -94,13 +95,13 @@ function LogService({ vehicle, partKey, onClose, onDone, onSaved }: Face & { onD
   const [reading, setReading] = useState(String(vehicle.odometer));
   const [notes, setNotes] = useState('');
   const [tried, setTried] = useState(false);
-  const dateError = check.pastDate(date, today), readingError = reading.trim() ? check.odometer(reading) : null;
+  const dateError = check.pastDate(date, today, vehicle.year), readingError = reading.trim() ? check.odometer(reading) : null;
   const value = parseNumber(reading);
   const part = PART_BY_KEY[partKey], what = part.check ? 'check' : 'service';
   const save = () => {
     setTried(true);
     if (dateError || readingError || !date) return;
-    update((d) => addService(d, { id: newId(), vehicleId: vehicle.id, part: partKey, date, odometer: value === null ? null : Math.round(value), notes: notes.trim() }));
+    update((d) => addService(d, { id: newId(), vehicleId: vehicle.id, part: partKey, date, odometer: value === null ? null : Math.round(value), notes: cleanNotes(notes) }));
     onSaved();
   };
   return <Sheet open title={`Log ${part.check ? 'a check' : 'service'}: ${part.label.toLowerCase()}`} onClose={onClose} footer={<><Button title={`Save ${what}`} onPress={save} /><Button kind="secondary" title="Back" onPress={onDone} /></>}>
@@ -119,7 +120,7 @@ function EditInterval({ vehicle, partKey, onClose, onDone }: Face & { onDone: ()
   const set = (intervals: Vehicle['intervals']) => { update((d) => patchVehicle(d, vehicle.id, { intervals })); onDone(); };
   const save = () => {
     if (!distance.trim() && !months.trim()) return setError('Enter a distance, a number of months, or both');
-    const bad = (distance.trim() && check.positive(distance, 'the distance')) || (months.trim() && check.positive(months, 'the months'));
+    const bad = (distance.trim() && check.positive(distance, 'the distance', check.MAX.intervalKm)) || (months.trim() && check.positive(months, 'the months', check.MAX.intervalMonths));
     if (bad) return setError(bad);
     if (months.trim() && !Number.isInteger(parseNumber(months))) return setError('Use whole months');
     set({ ...vehicle.intervals, [partKey]: { km: parseNumber(distance), months: parseNumber(months) } });

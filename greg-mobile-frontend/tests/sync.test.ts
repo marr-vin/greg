@@ -12,7 +12,7 @@ class Phone {
   base: Snapshot | null = null;
   constructor(public data: AppData, private db: SupabaseClient, private user = 'u1') {}
   async sync() {
-    const { snapshot: remote } = await pull(this.db, this.user);
+    const remote = await pull(this.db, this.user);
     this.data = withServerIds(this.data, newId); const mine = toSnapshot(this.data), want = merge(this.base, mine, remote);
     if (!same(want, mine)) this.data = fromSnapshot(want, this.data);
     this.base = remote; await push(this.db, this.user, want, remote, async (now) => { this.base = now; });

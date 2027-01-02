@@ -1,4 +1,5 @@
 import type { FuelType, Transmission } from '@/data/components';
+import { cleanLine } from '@/lib/clean';
 import { parseNumber } from '@/lib/format';
 import type { Vehicle } from '@/lib/data';
 import { guessShape, PAINTS, paintHex, SHAPES, type Paint, type Shape } from '@/lib/looks';
@@ -12,11 +13,11 @@ import { Choice, Field, Icon, T } from './ui';
 export type Specs = { make: string; model: string; year: string; nickname: string; odometer: string; fuel: FuelType | null; engine: string; transmission: Transmission | null; paint: Paint; shape: Shape | null };
 export const blankSpecs: Specs = { make: '', model: '', year: '', nickname: '', odometer: '', fuel: null, engine: '', transmission: null, paint: 'silver', shape: null };
 export const specErrors = (s: Specs) => ({
-  make: s.make.trim() ? null : 'Enter the make', model: s.model.trim() ? null : 'Enter the model', year: check.year(s.year), odometer: check.odometer(s.odometer),
+  make: check.words(s.make, 'Enter the make'), model: check.words(s.model, 'Enter the model'), year: check.year(s.year), odometer: check.odometer(s.odometer),
   fuel: s.fuel ? null : 'Choose a fuel type', transmission: s.transmission ? null : 'Choose a transmission',
 });
 export const specsToVehicle = (s: Specs): Pick<Vehicle, 'make' | 'model' | 'year' | 'nickname' | 'odometer' | 'fuel' | 'engine' | 'transmission' | 'paint' | 'shape'> => ({
-  make: s.make.trim(), model: s.model.trim(), year: parseNumber(s.year)!, nickname: s.nickname.trim(), odometer: Math.round(parseNumber(s.odometer)!), fuel: s.fuel!, engine: s.engine.trim(), transmission: s.transmission!, paint: s.paint, shape: s.shape ?? guessShape(s.model),
+  make: cleanLine(s.make).slice(0, 40), model: cleanLine(s.model).slice(0, 40), year: parseNumber(s.year)!, nickname: cleanLine(s.nickname), odometer: Math.round(parseNumber(s.odometer)!), fuel: s.fuel!, engine: cleanLine(s.engine).slice(0, 40), transmission: s.transmission!, paint: s.paint, shape: s.shape ?? guessShape(s.model),
 });
 /** Two short fields side by side. They stack when the text is large. */
 function Pair({ children }: { children: ReactNode[] }) {

@@ -14,6 +14,8 @@ import { allReminders, planReminders } from '@/lib/reminders';
 import { countdown, planTripReminders, saveTrip, upcomingTrips, weekday, type Trip } from '@/lib/trips';
 import { evaluate, gaugeText, statusFromDays, statusFromKm, usedShare } from '@/lib/status';
 import * as check from '@/lib/validate';
+import { cleanLine, cleanNotes, safeText } from '@/lib/clean';
+import { toSnapshot } from '@/lib/sync';
 import { car, garage, service } from './helpers';
 const TODAY = '2026-12-25', OIL = { km: 10000, months: 6 };
 
@@ -110,6 +112,32 @@ describe('vehicles', () => {
 describe('validation', () => {
   test('fuel rejects zero, negative and text', () => { for (const x of ['0', '-3', 'x', '']) expect(check.positive(x, 'the litres')).toBeTruthy(); expect(check.positive('0.5', 'the litres')).toBeNull(); });
   test('odometer must go up', () => { expect(check.newOdometer('84210', 84210)).toBeTruthy(); expect(check.newOdometer('84,211', 84210)).toBeNull(); });
+  test('numbers have a sensible top', () => {
+    expect(check.positive('50250', 'the distance', check.MAX.tripKm)).toBe('Check the distance. It looks too high'); expect(check.positive('20000', 'the distance', check.MAX.tripKm)).toBeNull(); expect(check.positive('9'.repeat(400), 'the litres', check.MAX.litres)).toBeTruthy();
+    for (const x of ['1e5', '0x10', '12,5', '--1', 'NaN', 'Infinity', '٣', '0.001', '1;drop table vehicles']) expect(check.positive(x, 'the distance', check.MAX.tripKm)).toBeTruthy();
+    expect(check.zeroOrMore('0', 'the distance', check.MAX.dailyKm)).toBeNull(); expect(check.zeroOrMore('2001', 'the distance', check.MAX.dailyKm)).toBeTruthy(); expect(check.odometer('2000001')).toBeTruthy();
+  });
+  test('names and words need something readable', () => {
+    for (const x of ['', '   ', '...', '\u200b\u200b', '\u0000']) expect(check.words(x, 'no')).toBe('no');
+    for (const x of ['208', 'CR-V', 'Škoda', 'ë-C4', 'Ɛkua']) expect(check.words(x, 'no')).toBeNull();
+    expect(check.displayName('12')).toBeTruthy(); expect(check.displayName('\u200bA\u200b')).toBeTruthy(); expect(check.displayName('Nana Yaa')).toBeNull(); expect(check.displayName("N'Dour-Ɔsei")).toBeNull();
+  });
+  test('email', () => {
+    for (const x of ['ama@example.com', 'a.b+c@mail.co.uk', "o'brien@x-y.org", ' ama@example.com ']) expect(check.email(x)).toBeNull();
+    for (const x of ['', 'ama', 'ama@', '@x.com', 'a@b', 'a@b.c', 'a..b@x.com', '.a@x.com', 'a@x..com', 'a@-x.com', 'a b@x.com', 'a@x.com,b@x.com', '<a@x.com>', `${'a'.repeat(250)}@x.com`]) expect(check.email(x)).toBeTruthy();
+  });
+  test('new passwords', () => {
+    for (const x of ['correct horse battery', 'Tr0ub4dor&3', 'kɛnkey ne mako', 'é'.repeat(4) + 'abcd1234']) expect(check.password(x)).toBeNull();
+    for (const x of ['short', 'password', 'Password1!', 'qwerty123', '12345678', '87654321', 'aaaaaaaaaa', 'abababab', 'x1y2z3w4'.repeat(10), 'é'.repeat(30) + 'abcdefghijklm']) expect(check.password(x)).toBeTruthy();
+    expect(check.password('amamensah@x.com', 'AmaMensah@x.com')).toBeTruthy(); expect(check.password('amamensah', 'amamensah@x.com')).toBeTruthy();
+  });
+  test('hidden characters and broken emoji never reach the database', () => {
+    expect(cleanLine('  To\u0000yo\u202Eta \n\t Corolla\u200B ')).toBe('Toyota Corolla'); expect(cleanNotes(' a\r\nb\u0007 ')).toBe('a\nb'); expect(cleanLine('My car 🚗')).toBe('My car 🚗'); expect(cleanLine('Ama \u200b  Mensah')).toBe('Ama Mensah'); expect(cleanLine('My car \uD83D')).toBe('My car');
+    expect(safeText(`${'x'.repeat(9)}🚗`, 10)).toBe('x'.repeat(9));
+    const d = garage({ tasks: [{ id: 't', vehicleId: 'v1', title: '\u0000', due: null, done: false }], services: [service('battery', '2026-01-01', 1, { notes: 'ok\u0000\uD83D' })], vehicles: [car({ make: '\u200b', nickname: 'x'.repeat(500), engine: '\uDE97' })] });
+    const sent = JSON.stringify(toSnapshot(d)); expect(sent).not.toMatch(/\\u0000|\\ud83d|\\ude97/i); expect(Object.values(toSnapshot(d).tables.tasks)[0].title).toBe('Task'); expect(String(Object.values(toSnapshot(d).tables.vehicles)[0].nickname)).toHaveLength(80);
+  });
+  test('a service cannot be older than the car', () => { expect(check.pastDate('2018-12-31', TODAY, 2020)).toMatch(/before your 2020 vehicle/); expect(check.pastDate('2019-06-01', TODAY, 2020)).toBeNull(); });
   test('vin', () => { expect(check.vin('1HGCM82633A004352')).toBeNull(); for (const x of ['', 'ABC', '1HGCM82633A00435O', '1HGCM82633A0043521']) expect(check.vin(x)).toBeTruthy(); });
   test('future service dates', () => { expect(check.pastDate('2026-12-26', TODAY)).toBeTruthy(); expect(check.pastDate(TODAY, TODAY)).toBeNull(); });
 });

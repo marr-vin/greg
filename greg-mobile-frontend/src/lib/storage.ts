@@ -1,7 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { emptyData, parseData, type AppData } from './data';
+import { forgetPlaces } from './places';
 const KEY = 'greg.data.v1';
-const DAMAGED = 'greg.data.damaged';
+const DAMAGED = 'greg.data.damaged', ASIDE = 'greg.data.account.';
+/** Where a garage is put aside when someone else logs in on this phone. */
+export const asideKey = (userId: string) => ASIDE + userId;
+/** Removes everything personal that is kept besides the garage itself, so nothing stays behind for the next person. */
+export async function clearCopies(): Promise<void> {
+  try { await AsyncStorage.multiRemove([DAMAGED, ...(await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(ASIDE))]); } catch { /* The garage itself is already cleared. */ }
+  await forgetPlaces();
+}
 /**
  * The phone's own copy, which every screen works from. SyncProvider keeps it in step with Supabase.
  */

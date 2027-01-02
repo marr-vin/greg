@@ -1,3 +1,4 @@
+import { safeText } from './clean';
 import type { AppData, Condition, Habits, Vehicle } from './data';
 import type { Noticed } from './alerts';
 import type { FuelType, Interval, Transmission } from '@/data/components';
@@ -42,17 +43,17 @@ export function withServerIds(d: AppData, makeId: () => string, all = false): Ap
 export function toSnapshot(d: AppData): Snapshot {
   const t = emptyTables(), owned = new Set(d.vehicles.map((v) => v.id));
   const put = (table: TableName, r: Row) => { if (table === 'vehicles' || owned.has(String(r.vehicle_id))) t[table][rowKey(table, r)] = r; };
-  for (const v of d.vehicles) put('vehicles', { id: v.id, year: v.year, make: v.make, model: v.model, engine: v.engine || null, fuel_type: v.fuel, transmission: v.transmission, nickname: v.nickname || null, odometer: Math.round(v.odometer),
+  for (const v of d.vehicles) put('vehicles', { id: v.id, year: v.year, make: safeText(v.make, 80).trim() || 'Unknown', model: safeText(v.model, 80).trim() || 'Unknown', engine: safeText(v.engine, 80) || null, fuel_type: v.fuel, transmission: v.transmission, nickname: safeText(v.nickname, 80) || null, odometer: Math.round(v.odometer),
     app_settings: { habits: v.habits, restored: v.restored, intervals: v.intervals, paint: v.paint, shape: v.shape } });
-  for (const s of d.services) put('maintenance_history', { id: s.id, vehicle_id: s.vehicleId, component: s.part, service_date: s.date, odometer_at_service: s.odometer === null ? null : Math.round(s.odometer), notes: s.notes || null });
-  for (const f of d.fuelLogs) put('fuel_records', { id: f.id, vehicle_id: f.vehicleId, filled_on: f.date, distance_km: inRange(f.distance), fuel_litres: inRange(f.litres), notes: f.notes.slice(0, 1000) });
-  for (const k of d.tasks) put('tasks', { id: k.id, vehicle_id: k.vehicleId, title: k.title.slice(0, 200), due_date: k.due, completed: k.done });
-  for (const p of d.trips) put('trips', { id: p.id, vehicle_id: p.vehicleId, trip_date: p.date, place: p.place.slice(0, 100), distance_km: p.distance === null ? null : inRange(p.distance), remind: p.remind });
+  for (const s of d.services) put('maintenance_history', { id: s.id, vehicle_id: s.vehicleId, component: s.part, service_date: s.date, odometer_at_service: s.odometer === null ? null : Math.round(s.odometer), notes: safeText(s.notes, 1000) || null });
+  for (const f of d.fuelLogs) put('fuel_records', { id: f.id, vehicle_id: f.vehicleId, filled_on: f.date, distance_km: inRange(f.distance), fuel_litres: inRange(f.litres), notes: safeText(f.notes, 1000) });
+  for (const k of d.tasks) put('tasks', { id: k.id, vehicle_id: k.vehicleId, title: safeText(k.title, 200).trim() || 'Task', due_date: k.due, completed: k.done });
+  for (const p of d.trips) put('trips', { id: p.id, vehicle_id: p.vehicleId, trip_date: p.date, place: safeText(p.place, 100), distance_km: p.distance === null ? null : inRange(p.distance), remind: p.remind });
   for (const v of d.vehicles) for (const part of new Set([...Object.keys(d.conditions[v.id] ?? {}), ...Object.keys(d.signs[v.id] ?? {})])) {
     const c = d.conditions[v.id]?.[part], s = d.signs[v.id]?.[part];
     put('part_reports', { vehicle_id: v.id, component: part, picture: c?.value ?? null, picture_date: c?.date ?? null, signs: s?.ids ?? [], signs_date: s?.date ?? null });
   }
-  return { tables: t, profile: { display_name: d.prefs.name.slice(0, 40), checklist: Object.fromEntries(Object.entries(d.ticks).filter(([, on]) => on)) } };
+  return { tables: t, profile: { display_name: safeText(d.prefs.name, 40), checklist: Object.fromEntries(Object.entries(d.ticks).filter(([, on]) => on)) } };
 }
 
 /** Puts rows back into the app's shape. Anything that only lives on this phone (theme, reminders, chosen car) is kept. */

@@ -176,6 +176,45 @@ test("one user cannot see or change another user's data", options, async () => {
   }
 });
 
+test('every personal table, view and file is closed to everyone but its owner', options, async () => {
+  const PERSONAL = ['vehicles', 'vehicle_vitals', 'maintenance_history', 'driving_habits', 'tasks', 'fuel_records', 'trips', 'part_reports', 'profiles'];
+  const SHARED = ['catalog_makes', 'catalog_models', 'emergency_guides', 'maintenance_components'];
+  // A table added later must be put in one of these lists, and so gets checked.
+  assert.deepEqual(JSON.parse(psql(db, "select json_agg(tablename order by tablename) from pg_tables where schemaname = 'public'")), [...PERSONAL, ...SHARED].sort());
+  assert.equal(psql(db, "select count(*) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity"), '0');
+  psql(db, `insert into public.trips (user_id, vehicle_id, trip_date) values ('${ALICE}', '${OLD}', '2027-02-01'); insert into public.part_reports (user_id, vehicle_id, component) values ('${ALICE}', '${OLD}', 'tires');
+    insert into public.fuel_records (user_id, vehicle_id, distance_km, fuel_litres) values ('${ALICE}', '${OLD}', 10, 1); insert into public.maintenance_history (user_id, vehicle_id, component) values ('${ALICE}', '${OLD}', 'tires');
+    insert into public.driving_habits (user_id, vehicle_id) values ('${ALICE}', '${OLD}') on conflict do nothing;
+    insert into storage.objects (bucket_id, name) values ('vehicle-images', '${ALICE}/car.jpg'), ('maintenance-receipts', '${ALICE}/bill.pdf');`);
+  const bob = (sql) => psql(db, `begin; set local role authenticated; set local request.jwt.claim.sub = '${BOB}'; ${sql}; commit;`);
+  for (const table of PERSONAL) {
+    const owner = table === 'profiles' ? 'id' : 'user_id';
+    assert.notEqual(psql(db, `select count(*) from public.${table} where ${owner} = '${ALICE}'`), '0', `${table} has something to steal`);
+    assert.equal(bob(`select count(*) from public.${table} where ${owner} <> '${BOB}'`), '0', `read ${table}`);
+    if (table === 'profiles') continue;
+    assert.equal(bob(`with x as (update public.${table} set user_id = '${BOB}' where user_id = '${ALICE}' returning 1) select count(*) from x`), '0', `take over ${table}`);
+    assert.equal(bob(`with x as (delete from public.${table} where user_id = '${ALICE}' returning 1) select count(*) from x`), '0', `delete ${table}`);
+  }
+  for (const view of ['vehicle_vitals_status', 'vehicle_fuel_stats']) assert.equal(bob(`select count(*) from public.${view} where vehicle_id = '${OLD}'`), '0', view);
+  assert.equal(bob('select count(*) from storage.objects'), '0', 'files');
+  assert.equal(psql(db, "begin; set local role anon; select count(*) from storage.objects; commit;"), '0', 'files, signed out');
+  assert.equal(psql(db, 'select count(*) from storage.buckets where public'), '0');
+  assert.equal(psql(db, `begin; set local role authenticated; set local request.jwt.claim.sub = '${ALICE}'; select count(*) from storage.objects; commit;`), '2', 'the owner still sees their own');
+  for (const table of PERSONAL) assert.throws(() => psql(db, `begin; set local role anon; select * from public.${table}; commit;`), /permission denied/, `signed out: ${table}`);
+});
+
+test('the database refuses oversized text, and new tables start closed', options, () => {
+  const alice = (sql) => psql(db, `begin; set local role authenticated; set local request.jwt.claim.sub = '${ALICE}'; ${sql}; commit;`);
+  for (const column of ['make', 'model', 'trim', 'engine', 'nickname', 'plate', 'image_url']) assert.throws(() => alice(`update public.vehicles set "${column}" = repeat('x', 5000)`), /check constraint/, column);
+  for (const column of ['notes', 'component', 'service_provider', 'receipt_url']) assert.throws(() => alice(`update public.maintenance_history set ${column} = repeat('x', 5000)`), /check constraint/, column);
+  assert.throws(() => alice(`insert into public.tasks (vehicle_id, title) values ('${OLD}', 'x' || repeat(' ', 5000))`), /check constraint/);
+  assert.throws(() => alice(`update public.part_reports set signs = array[(select string_agg(md5(i::text), '') from generate_series(1, 500) i)]`), /check constraint/);
+  psql(db, 'create table public.later (id int); create function public.later_fn() returns int language sql as $$ select 1 $$');
+  assert.throws(() => alice('select * from public.later'), /permission denied/);
+  assert.throws(() => alice('select public.later_fn()'), /permission denied/);
+  psql(db, 'drop table public.later; drop function public.later_fn()');
+});
+
 test('deleting an account removes its data', options, () => {
   psql(db, `delete from auth.users where id = '${ALICE}'`);
   assert.equal(psql(db, `select count(*) from public.vehicles where user_id = '${ALICE}'`), '0');

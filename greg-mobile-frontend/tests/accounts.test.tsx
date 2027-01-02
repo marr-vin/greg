@@ -30,12 +30,14 @@ const type = (label: string, text: string) => fireEvent.changeText(screen.getAll
 const press = async (label: string | RegExp) => { await fireEvent.press(screen.getAllByLabelText(label).at(-1)!); await settle(); };
 const saved = async () => JSON.parse((await AsyncStorage.getItem('greg.data.v1'))!) as ReturnType<typeof garage>;
 const open = async (data?: ReturnType<typeof garage>, url = '/', hold = false) => { server.reset(); server.fake.state.hold = hold; await AsyncStorage.clear(); if (data) await AsyncStorage.setItem('greg.data.v1', JSON.stringify(data)); await renderRouter('./src/app', { initialUrl: url }); await settle(3000); };
+/** Nobody should ever see an account ID on a page. */
+const noIds = () => { expect(screen.queryByText(/GREG ID/i)).toBeNull(); expect(screen.queryByText(/GREG-0|guest-\d|[0-9a-f]{8}-[0-9a-f]{4}-/i)).toBeNull(); };
 beforeEach(() => jest.clearAllMocks());
 
 test('a new person gets an ID without typing anything', async () => {
   await open(); expect(server.auth.signInAnonymously).not.toHaveBeenCalled();
   await press('Get started'); await settle(3000); expect(screen.getByText('Add your vehicle')).toBeTruthy(); expect(server.auth.signInAnonymously).toHaveBeenCalledTimes(1);
-  await press(/profile/i); await settle(); expect(screen.getByText('GREG ID GREG-0001')).toBeTruthy(); expect(screen.getByText('Add your email')).toBeTruthy();
+  await press(/profile/i); await settle(); noIds(); expect(screen.getByText('Add your email')).toBeTruthy();
 });
 test('a garage already on the phone is saved under the new ID', async () => {
   await open(garage({ services: [service('battery', '2026-01-01', 1000)] }));
@@ -53,7 +55,7 @@ test('linking an email keeps the same ID and garage', async () => {
   await open(garage()); await press('Add your email'); await settle(); await type('Email', 'ama@new.com'); await type('Choose a password', 'short'); await press('Send code'); expect(screen.getByText('Use at least 8 characters')).toBeTruthy(); expect(server.auth.updateUser).not.toHaveBeenCalled();
   await type('Choose a password', 'long enough'); await press('Send code'); await type('Code', '999999'); await press('Verify'); expect(screen.getByText(/code is wrong/)).toBeTruthy();
   await type('Code', '123456'); await press('Verify'); await settle(3000); expect(server.auth.verifyOtp).toHaveBeenLastCalledWith({ email: 'ama@new.com', token: '123456', type: 'email_change' }); expect(server.auth.updateUser).toHaveBeenLastCalledWith({ password: 'long enough' });
-  expect(screen.getByText('ama@new.com')).toBeTruthy(); expect(screen.getByText('GREG ID GREG-0001')).toBeTruthy(); expect(server.fake.tables.vehicles.map((v) => v.user_id)).toEqual(['guest-1']);
+  expect(screen.getByText('ama@new.com')).toBeTruthy(); noIds(); expect(server.fake.tables.vehicles.map((v) => v.user_id)).toEqual(['guest-1']);
 });
 test('an email that is taken says so', async () => {
   await open(garage(), '/signup'); await type('Email', 'taken@example.com'); await type('Choose a password', 'long enough'); await press('Send code'); expect(screen.getByText(/already has an account/)).toBeTruthy();
@@ -105,4 +107,17 @@ test('clearing the phone during a save does not bring the old account back', asy
 });
 test('server messages are put in plain words', () => {
   expect(friendlyError('Invalid login credentials')).toBe('That email and password do not match.'); expect(friendlyError('Network request failed')).toMatch(/connection/); expect(friendlyError('Token has expired or is invalid')).toMatch(/code/);
+  expect(friendlyError('duplicate key value violates unique constraint "users_pkey" in schema auth')).toBe('Something went wrong. Try again in a moment.'); expect(friendlyError('Password should contain at least one character of each')).toMatch(/stronger/);
+});
+
+test('logging out leaves nothing of anyone behind on the phone', async () => {
+  await open(garage(), '/login'); expect(screen.getByText(/adds the vehicles on this phone to that account/)).toBeTruthy(); await type('Email', 'ama@example.com'); await type('Password', 'x'); await press('Log in'); await settle(3000);
+  await AsyncStorage.setItem('greg.data.account.kofi', 'Kofi private'); await AsyncStorage.setItem('greg.data.damaged', 'Ama private'); await AsyncStorage.setItem('greg.places.v1', 'where Ama was');
+  await press(/profile/i); noIds(); await press(/^Log out/); await press('Log out'); await settle(3000);
+  const left = await AsyncStorage.multiGet(await AsyncStorage.getAllKeys()); expect(JSON.stringify(left)).not.toMatch(/private|where Ama|Corolla|kofi/); expect(await AsyncStorage.getItem('greg.sync.v1')).toBeNull();
+});
+test('a weak or oversized new password is refused before it is sent', async () => {
+  await open(garage(), '/signup'); await type('Email', 'ama@new.com');
+  for (const bad of ['password1', '12345678', 'aaaaaaaa', 'x'.repeat(30) + 'yz'.repeat(30), 'ama@new.com']) { await type('Choose a password', bad); await press('Send code'); }
+  await type('Email', 'ama@@new'); await type('Choose a password', 'three random words'); await press('Send code'); expect(screen.getByText(/Enter an email address like/)).toBeTruthy(); expect(server.auth.updateUser).not.toHaveBeenCalled();
 });

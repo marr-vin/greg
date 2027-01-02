@@ -28,7 +28,11 @@ export function friendlyError(message: string): string {
   if (/rate limit|too many|security purposes/i.test(message)) return 'Too many tries. Wait a minute, then try again.';
   if (/not authorized|sending .*email/i.test(message)) return "We couldn't send the email. Try again later.";
   if (/not confirmed/i.test(message)) return 'This email is not verified yet.';
-  return message;
+  if (/different from the old/i.test(message)) return 'Choose a password you have not used here before.';
+  if (/weak|pwned|password should|password cannot|characters/i.test(message)) return 'Choose a stronger password.';
+  if (/invalid.*email|email.*invalid/i.test(message)) return 'Check the email address.';
+  // Never the server's own words, which can describe how it works inside.
+  return 'Something went wrong. Try again in a moment.';
 }
 async function run(call: () => Promise<{ error: { message: string } | null }>): Promise<Result> {
   try { const { error } = await call(); return { error: error ? friendlyError(error.message) : null }; }

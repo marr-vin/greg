@@ -11,11 +11,11 @@ export default function ForgotPassword() {
   const run = async (job: () => Promise<{ error: string | null }>, done: () => void) => { setBusy(true); const r = await job(); setBusy(false); setError(r.error); if (!r.error) done(); };
   const send = () => { const bad = check.email(email); if (bad) return setError(bad); void run(() => auth.sendReset(email.trim()), () => setSent(true)); };
   const finish = () => {
-    const bad = /^\d{6,10}$/.test(code.trim()) ? check.password(password) : 'Enter the code from the email. It has only numbers.';
+    const bad = check.code(code) ?? check.password(password, email);
     if (bad) return setError(bad);
     void run(() => auth.finishReset(email.trim(), code.trim(), password), () => { setPrefs({ onboarded: true }); router.dismissTo('/'); });
   };
-  if (!sent) return <AuthForm title="Reset your password" intro="We'll email you a code." error={error} action="Send code" busy={busy} onSubmit={send}><Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" /></AuthForm>;
+  if (!sent) return <AuthForm title="Reset your password" intro="We'll email you a code." error={error} action="Send code" busy={busy} onSubmit={send}><Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} /></AuthForm>;
   return <AuthForm title="Choose a new password" intro={`If ${email.trim()} has an account, a code is on its way.`} error={error} action="Save new password" busy={busy} onSubmit={finish} more={<Button kind="plain" title="Use a different email" onPress={() => { setSent(false); setError(null); }} />}>
     <Field label="Code" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" maxLength={10} />
     <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="new-password" hint="At least 8 characters" />
