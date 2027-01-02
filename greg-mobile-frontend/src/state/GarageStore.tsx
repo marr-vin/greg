@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { emptyData, partStates, type AppData, type PartState, type Prefs, type Vehicle } from '@/lib/data';
 import { todayISO } from '@/lib/dates';
 import { loadData, saveData } from '@/lib/storage';
+import { keepCount } from '@/lib/usage';
 
 type Store = {
   phase: 'loading' | 'ready' | 'error';
@@ -23,7 +24,7 @@ export function GarageProvider({ children }: { children: ReactNode }) {
   const latest = useRef(data);
 
   const load = useCallback(() => {
-    loadData().then((r) => { latest.current = r.data; setData(r.data); setDamaged(r.damaged); setFresh(r.fresh); setPhase('ready'); }, () => setPhase('error'));
+    loadData().then((r) => { const now = keepCount(r.data, todayISO()); latest.current = now; setData(now); setDamaged(r.damaged); setFresh(r.fresh); setPhase('ready'); }, () => setPhase('error'));
   }, []);
   useEffect(load, [load]);
   // The date moves on while the app sits in the background.
@@ -33,11 +34,13 @@ export function GarageProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const update = useCallback((change: (d: AppData) => AppData) => {
-    const next = change(latest.current);
+    const next = keepCount(change(latest.current), todayISO());
     latest.current = next;
     setData(next);
     saveData(next).then(() => setSaveFailed(false), () => setSaveFailed(true));
   }, []);
+  // A new day: the odometers move on.
+  useEffect(() => { if (phase === 'ready' && keepCount(latest.current, today) !== latest.current) update((d) => d); }, [phase, today, update]);
   const setPrefs = useCallback((p: Partial<Prefs>) => update((d) => ({ ...d, prefs: { ...d.prefs, ...p } })), [update]);
   const retry = useCallback(() => { setPhase('loading'); load(); }, [load]);
 

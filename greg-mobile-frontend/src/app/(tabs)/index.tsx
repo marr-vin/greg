@@ -3,22 +3,24 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { DateField } from '@/components/DateField';
+import { FuelUse, readSpend, spendError, type Spend } from '@/components/FuelUse';
 import { PART_ICON } from '@/components/icons';
 import { DriveIn, RoadScene } from '@/components/RoadScene';
 import { Rolling } from '@/components/Rolling';
 import { Confirm, Sheet } from '@/components/Sheet';
 import { StatusBadge, useStatusLook } from '@/components/StatusBadge';
 import { Banner, Button, Card, CheckRow, Empty, Field, Icon, IconButton, IconTile, Loading, Row, Screen, T, TabHeader, type IconName } from '@/components/ui';
-import { needsAttention, nextByDistance, patchVehicle, removeVehicle, vehicleName, type Task, type Vehicle } from '@/lib/data';
+import { needsAttention, nextByDistance, patchVehicle, removeVehicle, setOdometer, vehicleName, type Task, type Vehicle } from '@/lib/data';
 import { cleanLine } from '@/lib/clean';
 import { formatDate, type ISODate } from '@/lib/dates';
 import { formatNumber, km, newId, parseNumber } from '@/lib/format';
-import { paintHex } from '@/lib/looks';
+import { guessShape, paintHex } from '@/lib/looks';
+import { useFuelPrices } from '@/lib/fuelPrices';
 import { doneFeedback } from '@/lib/haptics';
 import { fillUpsNeeded, predictFuel } from '@/lib/fuel';
 import { countdown, tripName, tripNeeds, upcomingTrips } from '@/lib/trips';
 import { remainingText } from '@/lib/status';
-import { newOdometer, words } from '@/lib/validate';
+import { newOdometer, odometer, words } from '@/lib/validate';
 import { useAuth } from '@/state/AuthContext';
 import { useGarage } from '@/state/GarageStore';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -34,18 +36,36 @@ function Avatar({ name }: { name: string }) {
   </Pressable>;
 }
 function OdometerSheet({ vehicle, onClose }: { vehicle: Vehicle; onClose: () => void }) {
-  const { update } = useGarage();
-  const [text, setText] = useState('');
+  const { update, today } = useGarage(), counting = !!vehicle.usage;
+  const [text, setText] = useState(''), [fuel, setFuel] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = () => {
-    const problem = newOdometer(text, vehicle.odometer);
+    // A worked-out number can be too high, so a dashboard reading may also bring it down.
+    const problem = counting ? odometer(text) : newOdometer(text, vehicle.odometer);
     if (problem) return setError(problem);
-    update((d) => patchVehicle(d, vehicle.id, { odometer: Math.round(parseNumber(text)!) }));
+    update((d) => setOdometer(d, vehicle.id, Math.round(parseNumber(text)!), today));
     doneFeedback(); onClose();
   };
+  if (fuel) return <FuelSheet vehicle={vehicle} onClose={onClose} onBack={() => setFuel(false)} />;
+  const u = vehicle.usage, source = !u ? null : u.spend === null ? `${formatNumber(u.daily, u.daily % 1 ? 1 : 0)} km a day` : `GH₵${formatNumber(u.spend, u.spend % 1 ? 2 : 0)} of fuel a ${u.per}`;
   return <Sheet open title="Update odometer" onClose={onClose} footer={<Button title="Save reading" onPress={save} />}>
-    <T tone="textMuted">Last reading: {km(vehicle.odometer)}</T>
-    <Field label="New reading" unit="km" keyboardType="number-pad" autoFocus value={text} onChangeText={(t) => { setText(t); setError(null); }} error={error} onSubmitEditing={save} />
+    <T tone="textMuted">{counting ? `GREG keeps count for you, from ${source}. If your dashboard shows something else, type it here.` : `Last reading: ${km(vehicle.odometer)}`}</T>
+    <Field label={counting ? 'Dashboard reading' : 'New reading'} unit="km" keyboardType="number-pad" autoFocus value={text} onChangeText={(t) => { setText(t); setError(null); }} error={error} onSubmitEditing={save} />
+    <Card flush><Row first left={<IconTile name={vehicle.fuel === 'Electric' ? 'map-marker-distance' : 'gas-station'} />} title={counting ? (vehicle.fuel === 'Electric' ? 'Change my daily distance' : 'Change my fuel') : 'Let GREG keep count'} detail={counting ? undefined : vehicle.fuel === 'Electric' ? 'From how far you drive each day' : 'From how much fuel you buy'} right={<Icon name="chevron-right" />} onPress={() => setFuel(true)} /></Card>
+  </Sheet>;
+}
+function FuelSheet({ vehicle: v, onClose, onBack }: { vehicle: Vehicle; onClose: () => void; onBack: () => void }) {
+  const { data, update, today } = useGarage(), prices = useFuelPrices();
+  const [spend, setSpend] = useState<Spend>({ amount: v.usage ? String(v.usage.spend ?? v.usage.daily) : '', per: v.usage?.per ?? 'day' }), [tried, setTried] = useState(false);
+  const use = readSpend(spend, v.fuel, v.shape ?? guessShape(v.model), prices, data.fuelLogs.filter((l) => l.vehicleId === v.id));
+  const save = () => {
+    if (!use) return setTried(true);
+    update((d) => patchVehicle(d, v.id, { usage: { ...use, from: { date: today, km: v.odometer }, guess: v.usage?.guess ?? false } }));
+    doneFeedback(); onClose();
+  };
+  return <Sheet open title={v.fuel === 'Electric' ? 'Your daily distance' : 'Your fuel'} onClose={onClose} footer={<><Button title="Save" onPress={save} /><Button kind="secondary" title="Back" onPress={onBack} /></>}>
+    <FuelUse value={spend} onChange={setSpend} fuel={v.fuel} error={tried ? spendError(spend, v.fuel) : null} />
+    {use && v.fuel !== 'Electric' ? <T v="secondary">That is about {formatNumber(use.daily)} km a day. Your odometer goes up by that much from today.</T> : null}
   </Sheet>;
 }
 function VehiclesSheet({ onClose }: { onClose: () => void }) {

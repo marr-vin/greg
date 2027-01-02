@@ -7,8 +7,8 @@ export type Reminder = { date: ISODate; title: string; body: string; hour?: numb
 export const MAX_REMINDERS = 50;
 
 /**
- * Decides what to schedule. The phone cannot know the mileage, so distance limits are
- * only re-checked when the owner updates the odometer.
+ * Decides what to schedule. Where GREG keeps count of the distance, the day a distance limit will be reached is worked
+ * out too, and the earlier day wins. Otherwise distance limits are only checked when the owner updates the odometer.
  */
 export function planReminders(d: AppData, today: ISODate): Reminder[] {
   const out: Reminder[] = [];
@@ -20,10 +20,12 @@ export function planReminders(d: AppData, today: ISODate): Reminder[] {
       const late = s.schedule === 'overdue' || s.schedule === 'due';
       if (late || s.alert) now.push(s.part.label);
       if (late) continue;
-      if (!s.dueDate) continue;
-      const soon = addDays(s.dueDate, -6);
+      const byKm = v.usage && v.usage.daily > 0 && s.kmLeft !== null ? addDays(today, Math.min(3650, Math.floor(s.kmLeft / v.usage.daily))) : null;
+      const due = [s.dueDate, byKm].filter((x) => x !== null).sort()[0];
+      if (!due) continue;
+      const soon = addDays(due, -6);
       if (soon > today) out.push({ date: soon, title: `${s.part.label} is due soon`, body: `${name}: due in 6 days.` });
-      if (s.dueDate > today) out.push({ date: s.dueDate, title: `${s.part.label} is due today`, body: name });
+      if (due > today) out.push({ date: due, title: `${s.part.label} is due today`, body: name });
     }
     if (now.length) out.push({ date: tomorrow, title: `${name} needs attention`, body: now.slice(0, 3).join(', ') + (now.length > 3 ? ` and ${now.length - 3} more` : '') });
     for (const t of d.tasks) if (t.vehicleId === v.id && !t.done && t.due && t.due > today) out.push({ date: t.due, title: t.title, body: `${name}: due today.` });

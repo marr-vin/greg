@@ -12,7 +12,7 @@ export const zeroOrMore = (text: string, what: string, max = Infinity) => {
   return n === null ? `Enter ${what} as a number` : n < 0 ? `${what[0].toUpperCase()}${what.slice(1)} can't be negative` : tooHigh(n, what, max);
 };
 /** Far above anything real, so only slips like 50250 for 50 or 250 are caught. */
-export const MAX = { tripKm: 20_000, fillKm: 10_000, litres: 2_000, dailyKm: 2_000, intervalKm: 500_000, intervalMonths: 240 };
+export const MAX = { tripKm: 20_000, fillKm: 10_000, litres: 2_000, dailyKm: 2_000, intervalKm: 500_000, intervalMonths: 240, cedis: 2_500 };
 const hasText = (text: string) => /[\p{L}\p{N}]/u.test(text);
 /** Something a person could read: at least one letter or number. */
 export const words = (text: string, missing: string) => (hasText(cleanLine(text)) ? null : missing);

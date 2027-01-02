@@ -3,6 +3,7 @@ import { type Paint, type Shape } from './looks';
 import type { ISODate } from './dates';
 import type { FuelLog } from './fuel';
 import type { Trip } from './trips';
+import type { Usage } from './usage';
 import { clearReports, partAlert, type Noticed, type PartAlert } from './alerts';
 import { evaluate, NEEDS_ATTENTION, STATUS_ORDER, type Evaluation, type Status } from './status';
 
@@ -17,6 +18,8 @@ export type Vehicle = {
   createdAt: string;
   /** How the drawn car looks. Missing on vehicles saved before this existed. */
   paint?: Paint; shape?: Shape;
+  /** How GREG moves the odometer on by itself. Missing when the owner keeps it up to date. */
+  usage?: Usage;
 };
 export type ServiceRecord = { id: string; vehicleId: string; part: string; date: ISODate; odometer: number | null; notes: string };
 export type Condition = { value: string; date: ISODate };
@@ -58,7 +61,18 @@ export function removeVehicle(d: AppData, id: string): AppData {
 export function addService(d: AppData, s: ServiceRecord): AppData {
   const v = d.vehicles.find((x) => x.id === s.vehicleId);
   const next = clearReports({ ...d, services: [...d.services, s] }, s.vehicleId, s.part, s.date);
-  return v && s.odometer !== null && s.odometer > v.odometer ? patchVehicle(next, v.id, { odometer: s.odometer }) : next;
+  return v && s.odometer !== null && s.odometer > v.odometer ? patchVehicle(next, v.id, { odometer: s.odometer, ...(v.usage ? { usage: { ...v.usage, from: { date: s.date, km: s.odometer } } } : null) }) : next;
+}
+/**
+ * A reading from the dashboard. If the total was only worked out until now, the service readings were worked out on the
+ * same scale, so they move with it. Otherwise every part would suddenly look 100,000 km overdue.
+ */
+export function setOdometer(d: AppData, id: string, reading: number, today: ISODate): AppData {
+  const v = d.vehicles.find((x) => x.id === id);
+  if (!v) return d;
+  const shift = v.usage?.guess ? reading - v.odometer : 0;
+  const moved = shift ? { ...d, services: d.services.map((s) => (s.vehicleId === id && s.odometer !== null ? { ...s, odometer: Math.max(0, s.odometer + shift) } : s)) } : d;
+  return patchVehicle(moved, id, { odometer: reading, ...(v.usage ? { usage: { ...v.usage, from: { date: today, km: reading }, guess: false } } : null) });
 }
 
 export const isHiddenFor = (p: PartDefinition, v: Pick<Vehicle, 'fuel' | 'restored'>) => !!p.hiddenFor?.includes(v.fuel) && !v.restored.includes(p.key);

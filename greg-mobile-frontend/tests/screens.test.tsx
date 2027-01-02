@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
 import type { AppData } from '@/lib/data';
-import { addDays, todayISO } from '@/lib/dates';
+import { addDays, addMonths, daysBetween, todayISO } from '@/lib/dates';
 import { car, garage, service } from './helpers';
 const KEY = 'greg.data.v1';
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
@@ -32,10 +32,12 @@ test('first run: welcome, then an empty garage', async () => {
 test('adding a vehicle and skipping history leaves No record, not Good', async () => {
   await open('/vehicle/new', garage({ vehicles: [], activeId: null }));
   await type('Search make or model', 'corolla'); await press(/^Toyota Corolla,/);
-  await press('Continue'); expect(screen.getByText(/Enter the odometer reading as a number/)).toBeTruthy();
-  await type('Odometer, km', '84,210'); await type('Year', '2020'); await press('Continue');
-  await type('Distance on a normal day, km', '40'); await press('Continue'); await press('Skip for now');
-  await settle(); expect((await saved()).vehicles[0]).toMatchObject({ make: 'Toyota', year: 2020, odometer: 84210, habits: { dailyKm: 40 } });
+  expect(screen.queryByLabelText('Odometer, km')).toBeNull(); await type('Year', '2020'); await press('Continue');
+  await press('Continue'); expect(screen.getByText('Enter the amount as a number')).toBeTruthy(); expect(screen.getByText('Enter the time as a number')).toBeTruthy();
+  await type('How much fuel do you buy a day?', '50'); await type('How long have you used this car?', '90'); await press('Continue'); expect(screen.getByText(/longer ago than your 2020 vehicle/)).toBeTruthy();
+  await type('How long have you used this car?', '3'); expect(screen.getByText('50,620 km')).toBeTruthy(); expect(screen.getByText(/about 46 km a day/)).toBeTruthy();
+  await press('Continue'); await press('Skip for now');
+  await settle(); expect((await saved()).vehicles[0]).toMatchObject({ make: 'Toyota', year: 2020, odometer: 50620, habits: null, usage: { spend: 50, per: 'day', daily: 46.2, guess: true, from: { date: todayISO(), km: 50620 } } });
   expect((await saved()).services).toEqual([]);
   await settle(); expect(screen.getByText('Add your last service dates')).toBeTruthy();
 });
@@ -179,4 +181,31 @@ test('damaged data starts fresh and keeps a copy', async () => {
 });
 test.each(['/signup', '/login', '/forgot-password', '/paywall', '/checklist/essentials', '/category/cabin', '/category/nope', '/emergencies/all', '/emergencies/smoke-fire', '/guide/flat-tire', '/guide/nope', '/vehicle/v1', '/vehicle/nope'])('%s opens', async (url) => {
   await open(url, garage()); expect(screen.getAllByRole('header').length).toBeGreaterThan(0);
+});
+
+test('someone who knows their odometer can type it, and service dates need no readings', async () => {
+  await open('/vehicle/new', garage({ vehicles: [], activeId: null }));
+  await type('Search make or model', 'corolla'); await press(/^Toyota Corolla,/); await type('Year', '2020'); await press('Continue');
+  await press('Week'); await type('How much fuel do you buy a week?', '350'); await press('I know my odometer'); await press('Continue'); expect(screen.getByText(/Enter the odometer reading as a number/)).toBeTruthy();
+  await type('Odometer on your dashboard, km', '163,800'); await press('Continue');
+  await fireEvent.press(screen.getByText('Engine oil')); await press(/^Service date/); await press('A month ago'); expect(screen.queryByLabelText(/Odometer then/)).toBeNull(); await press(/^Save vehicle and 1 date/); await settle();
+  const d = await saved(); expect(d.vehicles[0]).toMatchObject({ odometer: 163800, usage: { guess: false, daily: 46.2 } });
+  const days = daysBetween(addMonths(todayISO(), -1), todayISO()); expect(d.services[0].odometer).toBe(Math.round(163800 - 46.2 * days));
+});
+test('electric cars are asked for distance, not fuel', async () => {
+  await open('/vehicle/new', garage({ vehicles: [], activeId: null })); await type('Search make or model', 'ioniq 5'); await press(/^Hyundai Ioniq 5,/); await type('Year', '2022'); await press('Continue');
+  expect(screen.queryByText(/fuel do you buy/)).toBeNull(); await type('How far do you drive on a normal day?, km', '40'); await type('How long have you used this car?', '6'); await press('Months'); await press('Continue'); await press('Skip for now'); await settle();
+  expect((await saved()).vehicles[0]).toMatchObject({ odometer: 7310, usage: { spend: null, daily: 40 } });
+});
+test('garage: the odometer has moved on by itself, and a dashboard reading corrects it', async () => {
+  const usage = { spend: 50, per: 'day' as const, daily: 46.2, guess: true, from: { date: addDays(todayISO(), -10), km: 50000 } };
+  await open('/', garage({ vehicles: [car({ odometer: 50000, usage })], services: [service('engine_oil', addDays(todayISO(), -40), 48614)] })); await settle();
+  expect(screen.getByText('Nothing is due right now')).toBeTruthy();
+  await press('Update odometer'); expect(screen.getByText(/from GH₵50 of fuel a day/)).toBeTruthy(); await type('Dashboard reading, km', '163800'); await press('Save reading'); await settle();
+  const d = await saved(); expect(d.vehicles[0]).toMatchObject({ odometer: 163800, usage: { guess: false, from: { date: todayISO(), km: 163800 } } }); expect(d.services[0].odometer).toBe(48614 + 163800 - 50462); expect(screen.getByText('Nothing is due right now')).toBeTruthy();
+  await press('Update odometer'); await type('Dashboard reading, km', '163000'); await press('Save reading'); await settle(); expect((await saved()).vehicles[0].odometer).toBe(163000); expect((await saved()).services[0].odometer).toBe(48614 + 163800 - 50462);
+});
+test('garage: a car added before can let GREG keep count, without changing its reading', async () => {
+  await open('/', garage()); await press('Update odometer'); await press(/^Let GREG keep count/); await press('Save'); expect(screen.getByText('Enter the amount as a number')).toBeTruthy();
+  await type('How much fuel do you buy a day?', '26'); expect(screen.getByText(/about 24 km a day/)).toBeTruthy(); await press('Save'); await settle(); expect((await saved()).vehicles[0]).toMatchObject({ odometer: 84210, usage: { daily: 24, guess: false } });
 });

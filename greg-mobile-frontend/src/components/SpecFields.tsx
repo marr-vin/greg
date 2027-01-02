@@ -24,7 +24,7 @@ function Pair({ children }: { children: ReactNode[] }) {
   const stack = useWindowDimensions().fontScale > 1.25;
   return <View style={{ flexDirection: stack ? 'column' : 'row', gap: stack ? space.xl : space.md }}>{children.map((c, i) => <View key={i} style={stack ? null : { flex: 1 }}>{c}</View>)}</View>;
 }
-export function SpecFields({ value, onChange, errors, hint }: { value: Specs; onChange: (s: Specs) => void; errors: ReturnType<typeof specErrors> | null; hint?: string }) {
+export function SpecFields({ value, onChange, errors, hint, noOdometer }: { value: Specs; onChange: (s: Specs) => void; errors: ReturnType<typeof specErrors> | null; hint?: string; /** Asked for later, in another way. */ noOdometer?: boolean }) {
   const set = <K extends keyof Specs>(k: K) => (x: Specs[K]) => onChange({ ...value, [k]: x });
   const { colors } = useTheme();
   const shape = value.shape ?? guessShape(value.model);
@@ -37,7 +37,7 @@ export function SpecFields({ value, onChange, errors, hint }: { value: Specs; on
           <View style={{ width: 34, height: 34, borderRadius: radius.full, backgroundColor: p.hex, borderWidth: on ? 3 : 1, borderColor: on ? colors.primary : colors.control, alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="check" size={18} color={['white', 'silver', 'gold', 'orange'].includes(p.value) ? '#0B1C2B' : '#FFFFFF'} /> : null}</View><T v="caption" tone={on ? 'text' : 'textMuted'}>{p.label}</T></Pressable>; })}</View>
       <Choice label="Shape" options={SHAPES} value={shape} onChange={set('shape')} />
     </View>
-    <Field label="Odometer" unit="km" keyboardType="number-pad" value={value.odometer} onChangeText={set('odometer')} error={errors?.odometer} hint={hint} />
+    {noOdometer ? null : <Field label="Odometer" unit="km" keyboardType="number-pad" value={value.odometer} onChangeText={set('odometer')} error={errors?.odometer} hint={hint} />}
     <Pair><Field label="Make" value={value.make} onChangeText={set('make')} error={errors?.make} maxLength={40} />
       <Field label="Model" value={value.model} onChangeText={set('model')} error={errors?.model} maxLength={40} /></Pair>
     <Pair><Field label="Year" keyboardType="number-pad" value={value.year} onChangeText={set('year')} error={errors?.year} maxLength={4} />

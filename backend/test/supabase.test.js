@@ -166,7 +166,7 @@ test("one user cannot see or change another user's data", options, async () => {
   await assert.rejects(bob.updateProfile({ active_vehicle_id: OLD }), /foreign key/);
   const forged = await createPsqlClient(db, BOB).from('vehicles').insert({ year: 2020, make: 'X', model: 'Y', user_id: ALICE }).select('*');
   assert.match(forged.error.message, /row-level security/);
-  for (const table of ['maintenance_components', 'catalog_makes', 'emergency_guides']) {
+  for (const table of ['maintenance_components', 'catalog_makes', 'emergency_guides', 'fuel_prices']) {
     const denied = await createPsqlClient(db, BOB).from(table).delete().select('*');
     assert.match(denied.error.message, /permission denied/);
   }
@@ -178,7 +178,7 @@ test("one user cannot see or change another user's data", options, async () => {
 
 test('every personal table, view and file is closed to everyone but its owner', options, async () => {
   const PERSONAL = ['vehicles', 'vehicle_vitals', 'maintenance_history', 'driving_habits', 'tasks', 'fuel_records', 'trips', 'part_reports', 'profiles'];
-  const SHARED = ['catalog_makes', 'catalog_models', 'emergency_guides', 'maintenance_components'];
+  const SHARED = ['catalog_makes', 'catalog_models', 'emergency_guides', 'fuel_prices', 'maintenance_components'];
   // A table added later must be put in one of these lists, and so gets checked.
   assert.deepEqual(JSON.parse(psql(db, "select json_agg(tablename order by tablename) from pg_tables where schemaname = 'public'")), [...PERSONAL, ...SHARED].sort());
   assert.equal(psql(db, "select count(*) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity"), '0');

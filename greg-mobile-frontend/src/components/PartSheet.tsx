@@ -9,6 +9,7 @@ import { cleanNotes } from '@/lib/clean';
 import { formatDate, type ISODate } from '@/lib/dates';
 import { km, newId, parseNumber } from '@/lib/format';
 import { gaugeText, intervalText, remainingBoth, usedShare } from '@/lib/status';
+import { odometerOn } from '@/lib/usage';
 import * as check from '@/lib/validate';
 import { useGarage } from '@/state/GarageStore';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -95,8 +96,9 @@ function LogService({ vehicle, partKey, onClose, onDone, onSaved }: Face & { onD
   const [reading, setReading] = useState(String(vehicle.odometer));
   const [notes, setNotes] = useState('');
   const [tried, setTried] = useState(false);
-  const dateError = check.pastDate(date, today, vehicle.year), readingError = reading.trim() ? check.odometer(reading) : null;
-  const value = parseNumber(reading);
+  const dateError = check.pastDate(date, today, vehicle.year), readingError = !vehicle.usage && reading.trim() ? check.odometer(reading) : null;
+  // Where GREG keeps count, it knows the reading for any date, so there is no number to look up.
+  const counted = vehicle.usage && date ? odometerOn(vehicle, date) : null, value = vehicle.usage ? counted : parseNumber(reading);
   const part = PART_BY_KEY[partKey], what = part.check ? 'check' : 'service';
   const save = () => {
     setTried(true);
@@ -106,8 +108,8 @@ function LogService({ vehicle, partKey, onClose, onDone, onSaved }: Face & { onD
   };
   return <Sheet open title={`Log ${part.check ? 'a check' : 'service'}: ${part.label.toLowerCase()}`} onClose={onClose} footer={<><Button title={`Save ${what}`} onPress={save} /><Button kind="secondary" title="Back" onPress={onDone} /></>}>
     <DateField label={part.check ? 'Check date' : 'Service date'} value={date} onChange={setDate} today={today} error={tried ? dateError : null} />
-    <Field label={`Odometer at ${what} (optional)`} unit="km" keyboardType="number-pad" value={reading} onChangeText={setReading} error={tried ? readingError : null}
-      hint={value !== null && value > vehicle.odometer ? `This also moves your odometer from ${km(vehicle.odometer)} to ${km(value)}.` : `Change this if the ${what} was done earlier.`} />
+    {vehicle.usage ? counted !== null && !dateError ? <T v="secondary">GREG will save this at about {km(counted)}.</T> : null : <Field label={`Odometer at ${what} (optional)`} unit="km" keyboardType="number-pad" value={reading} onChangeText={setReading} error={tried ? readingError : null}
+      hint={value !== null && value > vehicle.odometer ? `This also moves your odometer from ${km(vehicle.odometer)} to ${km(value)}.` : `Change this if the ${what} was done earlier.`} />}
     <Field label="Notes (optional)" placeholder="Garage, parts used, cost" value={notes} onChangeText={setNotes} multiline maxLength={300} />
   </Sheet>;
 }

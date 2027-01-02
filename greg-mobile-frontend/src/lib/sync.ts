@@ -3,6 +3,7 @@ import type { AppData, Condition, Habits, Vehicle } from './data';
 import type { Noticed } from './alerts';
 import type { FuelType, Interval, Transmission } from '@/data/components';
 import type { Trip } from './trips';
+import { readUsage } from './usage';
 
 /**
  * Keeps the phone and Supabase in step. The phone always works from its own copy, so GREG opens and saves without internet.
@@ -43,8 +44,9 @@ export function withServerIds(d: AppData, makeId: () => string, all = false): Ap
 export function toSnapshot(d: AppData): Snapshot {
   const t = emptyTables(), owned = new Set(d.vehicles.map((v) => v.id));
   const put = (table: TableName, r: Row) => { if (table === 'vehicles' || owned.has(String(r.vehicle_id))) t[table][rowKey(table, r)] = r; };
-  for (const v of d.vehicles) put('vehicles', { id: v.id, year: v.year, make: safeText(v.make, 80).trim() || 'Unknown', model: safeText(v.model, 80).trim() || 'Unknown', engine: safeText(v.engine, 80) || null, fuel_type: v.fuel, transmission: v.transmission, nickname: safeText(v.nickname, 80) || null, odometer: Math.round(v.odometer),
-    app_settings: { habits: v.habits, restored: v.restored, intervals: v.intervals, paint: v.paint, shape: v.shape } });
+  for (const v of d.vehicles) put('vehicles', { id: v.id, year: v.year, make: safeText(v.make, 80).trim() || 'Unknown', model: safeText(v.model, 80).trim() || 'Unknown', engine: safeText(v.engine, 80) || null, fuel_type: v.fuel, transmission: v.transmission, nickname: safeText(v.nickname, 80) || null, odometer: Math.round(v.usage ? v.usage.from.km : v.odometer),
+    // With `usage`, the point it is counted from is kept online. Today's figure would be a change to send every day, and could overwrite a correction made on another phone.
+    app_settings: { habits: v.habits, restored: v.restored, intervals: v.intervals, paint: v.paint, shape: v.shape, usage: v.usage } });
   for (const s of d.services) put('maintenance_history', { id: s.id, vehicle_id: s.vehicleId, component: s.part, service_date: s.date, odometer_at_service: s.odometer === null ? null : Math.round(s.odometer), notes: safeText(s.notes, 1000) || null });
   for (const f of d.fuelLogs) put('fuel_records', { id: f.id, vehicle_id: f.vehicleId, filled_on: f.date, distance_km: inRange(f.distance), fuel_litres: inRange(f.litres), notes: safeText(f.notes, 1000) });
   for (const k of d.tasks) put('tasks', { id: k.id, vehicle_id: k.vehicleId, title: safeText(k.title, 200).trim() || 'Task', due_date: k.due, completed: k.done });
@@ -61,9 +63,9 @@ export function fromSnapshot(s: Snapshot, local: AppData): AppData {
   const rows = (t: TableName) => Object.values(s.tables[t]), str = (x: unknown) => (x === null || x === undefined ? '' : String(x)), num = (x: unknown) => (x === null || x === undefined ? null : Number(x));
   const before = new Map(local.vehicles.map((v, i) => [v.id, { created: v.createdAt, i }]));
   const vehicles: Vehicle[] = rows('vehicles').map((r) => {
-    const a = (r.app_settings ?? {}) as { habits?: Habits | null; restored?: string[]; intervals?: Record<string, Interval>; paint?: Vehicle['paint']; shape?: Vehicle['shape'] };
+    const a = (r.app_settings ?? {}) as { habits?: Habits | null; restored?: string[]; intervals?: Record<string, Interval>; paint?: Vehicle['paint']; shape?: Vehicle['shape']; usage?: unknown }, usage = readUsage(a.usage);
     return { id: str(r.id), make: str(r.make), model: str(r.model), year: Number(r.year), nickname: str(r.nickname), odometer: Number(r.odometer), fuel: r.fuel_type as FuelType, engine: str(r.engine), transmission: r.transmission as Transmission,
-      habits: a.habits ?? null, restored: a.restored ?? [], intervals: a.intervals ?? {}, createdAt: before.get(str(r.id))?.created ?? new Date().toISOString(), ...(a.paint ? { paint: a.paint } : null), ...(a.shape ? { shape: a.shape } : null) };
+      habits: a.habits ?? null, restored: a.restored ?? [], intervals: a.intervals ?? {}, createdAt: before.get(str(r.id))?.created ?? new Date().toISOString(), ...(a.paint ? { paint: a.paint } : null), ...(a.shape ? { shape: a.shape } : null), ...(usage ? { usage } : null) };
   }).sort((a, b) => (before.get(a.id)?.i ?? 1e9) - (before.get(b.id)?.i ?? 1e9));
   const conditions: Record<string, Record<string, Condition>> = {}, signs: Record<string, Record<string, Noticed>> = {};
   for (const r of rows('part_reports')) {
