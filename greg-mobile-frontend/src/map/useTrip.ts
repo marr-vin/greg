@@ -29,7 +29,7 @@ export function useTrip() {
   const plan = useCallback(async (to: Place) => {
     halt(); const mine = run.current;
     setTrip({ to, phase: 'finding' });
-    const fix = await locate();
+    const fix = await locate(undefined, { exact: true });
     if (mine !== run.current) return;
     if ('problem' in fix) { setTrip({ to, phase: 'nolocation', problem: fix.problem }); return; }
     const route = await findRoute(fix.at, to);

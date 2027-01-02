@@ -3,18 +3,22 @@ import { Platform } from 'react-native';
 import type { Coords } from './places';
 /**
  * Why there is no position, so the screen can say what to do about it:
- * ask = not allowed yet, blocked = only the phone's settings can allow it, off = location is switched off on the phone, slow = no signal yet.
+ * first = never asked, so explain before the phone's own question appears, ask = said no but can be asked again, blocked = only the phone's settings can allow it, off = location is switched off on the phone, slow = no signal yet,
+ * rough = only an approximate area is allowed, which is enough for a list but not for directions.
  */
-export type NoFix = 'ask' | 'blocked' | 'off' | 'slow';
+export type NoFix = 'first' | 'ask' | 'blocked' | 'off' | 'slow' | 'rough';
 export type Fix = { at: Coords } | { problem: NoFix };
 const toCoords = (p: Location.LocationObject): Coords => ({ lat: p.coords.latitude, lng: p.coords.longitude });
 const within = <T,>(job: Promise<T>, ms: number): Promise<T | null> => new Promise((done) => { const t = setTimeout(() => done(null), ms); job.then((v) => { clearTimeout(t); done(v); }, () => { clearTimeout(t); done(null); }); });
 const FRESH = 5 * 60_000;
 
+const isRough = (p: Location.LocationPermissionResponse) => p.ios?.accuracy === 'reduced' || p.android?.accuracy === 'coarse';
+type Ask = { /** Explain first if the phone has never asked. */ explain?: boolean; /** Directions need the exact position. */ exact?: boolean };
 /** `early` gets a recent position at once, while the exact one is still being worked out. */
-export async function locate(early?: (at: Coords) => void): Promise<Fix> {
+export async function locate(early?: (at: Coords) => void, { explain, exact }: Ask = {}): Promise<Fix> {
   try {
     let allowed = await Location.getForegroundPermissionsAsync();
+    if (explain && allowed.status === 'undetermined') return { problem: 'first' };
     if (!allowed.granted && allowed.canAskAgain) allowed = await Location.requestForegroundPermissionsAsync();
     // An iPhone answers "not allowed" when location is off for the whole phone.
     if (!allowed.granted) return { problem: !(await Location.hasServicesEnabledAsync()) ? 'off' : allowed.canAskAgain ? 'ask' : 'blocked' };
@@ -23,6 +27,11 @@ export async function locate(early?: (at: Coords) => void): Promise<Fix> {
       if (Platform.OS === 'android') await Location.enableNetworkProviderAsync().catch(() => {});
       if (!(await Location.hasServicesEnabledAsync())) return { problem: 'off' };
     }
+    if (exact && isRough(allowed)) {
+      // Android can ask to change "approximate" to "precise". An iPhone only does that in its settings.
+      if (Platform.OS === 'android') allowed = await Location.requestForegroundPermissionsAsync();
+      if (isRough(allowed)) return { problem: 'rough' };
+    }
     const recent = await within(Location.getLastKnownPositionAsync({ maxAge: FRESH, requiredAccuracy: 2000 }), 2000);
     if (recent) early?.(toCoords(recent));
     const now = await within(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 15000) ?? recent;
@@ -30,8 +39,8 @@ export async function locate(early?: (at: Coords) => void): Promise<Fix> {
   } catch { return { problem: 'slow' }; }
 }
 /** True once the phone lets GREG use the location, without asking. For when someone comes back from the settings. */
-export async function mayLocate(): Promise<boolean> {
-  try { return (await Location.getForegroundPermissionsAsync()).granted && (await Location.hasServicesEnabledAsync()); } catch { return false; }
+export async function mayLocate(exact = false): Promise<boolean> {
+  try { const p = await Location.getForegroundPermissionsAsync(); return p.granted && !(exact && isRough(p)) && (await Location.hasServicesEnabledAsync()); } catch { return false; }
 }
 export type Moving = Coords & { heading: number | null; accuracy: number };
 /** Calls back as the phone moves. Returns what stops it. */

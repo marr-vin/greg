@@ -5,7 +5,7 @@ import * as Speech from 'expo-speech';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { AppState, Linking } from 'react-native';
-import { locate } from '@/lib/location';
+import { locate, mayLocate } from '@/lib/location';
 import { ACCRA, dialable, findNearby, readHours } from '@/lib/places';
 import { along, decodeLine, findRoute, formatMetres, formatMinutes, progress, readRoute, spoken } from '@/lib/route';
 import { garage } from './helpers';
@@ -71,7 +71,20 @@ describe('the route', () => {
     expect([KOFI.phone, '+233 24 000 0000', 'ask inside', undefined].map(dialable)).toEqual(['0302221234', '+233240000000', null, null]);
   });
 });
+test('the whole permission process: explain, the phone asks, then nearby places', async () => {
+  L.getForegroundPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true, status: 'undetermined' });
+  await map(); expect(screen.getByText("Let GREG use your phone's location")).toBeTruthy(); expect(L.requestForegroundPermissionsAsync).not.toHaveBeenCalled(); expect(mockRpc).not.toHaveBeenCalled();
+  await press('Continue'); await settle(); expect(L.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1); expect(screen.getByText('Kofi Motors')).toBeTruthy();
+});
+test('saying no to the phone offers another go and the towns', async () => {
+  L.getForegroundPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true, status: 'undetermined' }); L.requestForegroundPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true, status: 'denied' });
+  await map(); await press('Continue'); await settle(); expect(screen.getByText('Allow location')).toBeTruthy(); expect(screen.getByText('Or choose a town')).toBeTruthy(); expect(screen.queryByText("Let GREG use your phone's location")).toBeNull();
+});
 describe('finding the person', () => {
+  test('an approximate area is enough for the list, not for directions', async () => {
+    for (const k of ['getForegroundPermissionsAsync', 'requestForegroundPermissionsAsync']) L[k].mockResolvedValue({ granted: true, canAskAgain: true, android: { accuracy: 'coarse' }, ios: { accuracy: 'reduced' } });
+    expect(await locate()).toHaveProperty('at'); expect(await locate(undefined, { exact: true })).toEqual({ problem: 'rough' }); expect(await mayLocate()).toBe(true); expect(await mayLocate(true)).toBe(false);
+  });
   test('every way it can fail has its own answer', async () => {
     allow(false); expect(await locate()).toEqual({ problem: 'ask' }); allow(false, false); expect(await locate()).toEqual({ problem: 'blocked' });
     L.hasServicesEnabledAsync.mockResolvedValue(false); expect(await locate()).toEqual({ problem: 'off' }); allow(); expect(await locate()).toEqual({ problem: 'off' });

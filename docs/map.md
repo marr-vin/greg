@@ -21,7 +21,7 @@ OpenStreetMap lists only about 280 garages and tyre shops in Ghana, and fewer th
 
 ## Location
 
-GREG asks when the map opens. Not allowed, blocked in the settings, switched off, and no signal yet each have their own message and next step. Anyone can choose a town instead. Location is only used while the app is open.
+The first time the map opens, GREG explains why it needs location, then the phone asks for permission. Refused, blocked in the settings, switched off, no signal yet and approximate only (not enough for directions) each have their own message and next step. Anyone can choose a town instead. Location is only used while the app is open.
 
 For the privacy policy: our database gets the position rounded to about 100 m and doesn't store it. The route server gets the exact start and end, because it can't work out a route without them. The map picture server can tell which area is being looked at.
 

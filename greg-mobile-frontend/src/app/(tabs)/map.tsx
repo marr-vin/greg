@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, BackHandler, FlatList, Linking, Pressable, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, FlatList, Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NoLocation } from '@/components/NoLocation';
+import { AskLocation, NoLocation } from '@/components/NoLocation';
 import { Banner, Button, Chip, Chips, Empty, IconButton, IconTile, Segments, T, TabHeader } from '@/components/ui';
 import { locate, mayLocate, TOWNS, type NoFix } from '@/lib/location';
 import { ACCRA, dialable, findNearby, formatDistance, readHours, savedPlaces, savePlaces, distanceKm, type Coords, type Place, type PlaceKind } from '@/lib/places';
@@ -28,7 +28,7 @@ export default function MapTab() {
   // A link from Emergency sets the filter until the user picks a chip.
   const linked = params.kind === 'fuel' || params.kind === 'mechanic' ? params.kind : undefined;
   const kind = linked && picked.from !== linked ? linked : picked.kind;
-  const load = useCallback(async (known?: Where) => {
+  const load = useCallback(async (known?: Where, explain = false) => {
     const mine = ++run.current;
     const look = async (at: Where) => {
       setWhere(at);
@@ -41,19 +41,20 @@ export default function MapTab() {
     if (known) { await look(known); return; }
     // A recent position fills the list straight away. The exact one only reloads it if it turns out to be somewhere else.
     const early: { at?: Coords; job?: Promise<void> } = {};
-    const fix = await locate((at) => { if (mine === run.current) { early.at = at; early.job = look({ center: at }); } });
+    const fix = await locate((at) => { if (mine === run.current) { early.at = at; early.job = look({ center: at }); } }, { explain });
     await early.job;
     if (mine !== run.current) return;
     if ('at' in fix && early.at && distanceKm(early.at, fix.at) < 0.3) { setWhere({ center: fix.at }); return; }
+    if ('problem' in fix && fix.problem === 'first') { setWhere({ center: ACCRA, problem: 'first' }); return; }
     await look('at' in fix ? { center: fix.at } : { center: ACCRA, problem: fix.problem, town: 'Accra' });
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- loads once when the tab first opens
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(undefined, true); }, [load]);
   // Someone who just allowed location in the settings comes back to a map that already knows.
-  const stuck = !!where?.problem, waiting = trip?.phase === 'nolocation' ? trip.to : null;
+  const first = where?.problem === 'first', stuck = !!where?.problem && !first, waiting = trip?.phase === 'nolocation' ? trip.to : null;
   useEffect(() => {
     if (!stuck && !waiting) return;
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void mayLocate().then((ok) => { if (!ok) return; if (stuck) void load(); if (waiting) void plan(waiting); }); });
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void mayLocate(!!waiting).then((ok) => { if (!ok) return; if (stuck) void load(); if (waiting) void plan(waiting); }); });
     return () => sub.remove();
   }, [stuck, waiting, load, plan]);
   const travelling = !!trip;
@@ -73,14 +74,14 @@ export default function MapTab() {
 
   return <View style={{ flex: 1, backgroundColor: colors.canvas, paddingTop: insets.top }}>
     {driving ? <NextTurn trip={trip} /> : <View style={{ width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: space.screen, paddingBottom: trip ? 0 : 14 }}>
-      <TabHeader title={trip ? 'Directions' : 'Find help nearby'} right={trip ? undefined : <IconButton icon="crosshairs-gps" label="Search again from my location" onPress={() => void load()} style={{ borderRadius: radius.full, backgroundColor: colors.sunken }} />} />
-      {trip ? null : <Segments value={kind} onChange={setKind} options={[{ value: 'all', label: 'All' }, { value: 'mechanic', label: 'Mechanics' }, { value: 'fuel', label: 'Fuel stations' }]} />}
+      <TabHeader title={trip ? 'Directions' : 'Find help nearby'} right={trip || first ? undefined : <IconButton icon="crosshairs-gps" label="Search again from my location" onPress={() => void load()} style={{ borderRadius: radius.full, backgroundColor: colors.sunken }} />} />
+      {trip || first ? null : <Segments value={kind} onChange={setKind} options={[{ value: 'all', label: 'All' }, { value: 'mechanic', label: 'Mechanics' }, { value: 'fuel', label: 'Fuel stations' }]} />}
     </View>}
     <View style={{ height: Math.round(driving ? Math.max(200, height * 0.46) : Math.min(360, Math.max(170, height * 0.34))) }}>
       <PlacesMap center={center} located={located} places={marks} selected={selected} onSelect={select} route={route?.line} heading={at?.heading ?? null} following={!!at} />
     </View>
     <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
-      {trip ? <TripPanel {...journey} /> : <FlatList ref={list} data={shown} keyExtractor={(p) => p.id} onScrollToIndexFailed={() => {}} contentContainerStyle={{ paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.xl }}
+      {trip ? <TripPanel {...journey} /> : first ? <ScrollView><AskLocation onContinue={() => { setWhere(null); void load(); }} /></ScrollView> : <FlatList ref={list} data={shown} keyExtractor={(p) => p.id} onScrollToIndexFailed={() => {}} contentContainerStyle={{ paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.xl }}
         ListHeaderComponent={<View style={{ gap: space.md }}>
           {where?.problem ? <><NoLocation problem={where.problem} why="GREG needs your location to show what's near you." retry={() => void load()} />
             <T v="label">Or choose a town</T><Chips>{TOWNS.map((t) => <Chip key={t.name} label={t.name} selected={where.town === t.name} onPress={() => { setSelected(null); void load({ center: t.at, town: t.name, problem: where.problem }); }} />)}</Chips></> : null}
