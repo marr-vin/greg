@@ -19,3 +19,11 @@ grant usage on schema auth, extensions, public to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
 -- Supabase grants broad table access by default, so row-level security must do the work.
 alter default privileges in schema public grant all on tables to anon, authenticated;
+-- Stand-ins for two extensions that plain Postgres doesn't have.
+create schema net;
+create table net._http_response (id bigint, status_code integer, content text, error_msg text);
+create sequence net.ids;
+create function net.http_get(url text, params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds integer default 5000) returns bigint language sql as $$ select nextval('net.ids') $$;
+create schema cron;
+create table cron.job (jobname text, schedule text, command text);
+create function cron.schedule(text, text, text) returns bigint language sql as $$ insert into cron.job values ($1, $2, $3); select 1::bigint $$;

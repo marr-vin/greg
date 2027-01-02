@@ -36,12 +36,12 @@ describe('places', () => {
   });
   test('service failure is not "nothing nearby"', async () => {
     for (const f of [broken, reply({}, false), reply({}), reply({ elements: [], remark: 'runtime error: Query timed out' })]) expect(await findNearby(ACCRA, f)).toEqual({ ok: false });
-    expect(await findNearby(ACCRA, reply({ elements: [] }))).toEqual({ ok: true, places: [] });
+    expect(await findNearby(ACCRA, reply({ elements: [] }))).toEqual({ ok: true, places: [], km: 10 });
   });
   test('says who it is, hides the exact spot, and tries the second server once', async () => {
     const calls: { url: string; init: RequestInit }[] = [], ok = { ok: true, status: 200, json: async () => ({ elements: [] }) };
     const f = (async (url: string, init: RequestInit) => { calls.push({ url, init }); return calls.length === 1 ? { ok: false, status: 504 } : ok; }) as unknown as typeof fetch;
-    expect(await findNearby({ lat: 6.698765, lng: -1.612345 }, f)).toEqual({ ok: true, places: [] });
+    expect(await findNearby({ lat: 6.698765, lng: -1.612345 }, f)).toEqual({ ok: true, places: [], km: 10 });
     expect(calls.map((c) => new URL(c.url).host)).toEqual(['ovp.dresel.systems', 'overpass.private.coffee']);
     expect((calls[0].init.headers as Record<string, string>)['User-Agent']).toMatch(/^GREG\//);
     const sent = decodeURIComponent(calls[0].url); expect(sent).toContain('6.699,-1.612'); expect(sent).not.toContain('6.698765');

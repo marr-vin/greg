@@ -152,10 +152,11 @@ test('emergency: calls, search and ticks that survive', async () => {
 });
 test('map: refused location says so, an outage is not "nothing found"', async () => {
   await open('/map', garage());
-  await settle(); expect(screen.getByText('Nothing found within 10 km')).toBeTruthy();
-  expect(screen.getByText(/centred on Accra/)).toBeTruthy();
+  await settle(); expect(screen.getByText('No places listed within 10 km')).toBeTruthy();
+  expect(screen.getByText(/needs your location/)).toBeTruthy(); expect(screen.getByLabelText('Accra').props.accessibilityState.selected).toBe(true);
+  await press('Kumasi'); await settle(); expect(screen.getByLabelText('Kumasi').props.accessibilityState.selected).toBe(true); expect(decodeURIComponent((global.fetch as jest.Mock).mock.lastCall[0])).toContain('6.689,-1.624');
   (global.fetch as jest.Mock).mockRejectedValue(new Error('down')); await press('Search again from my location');
-  await settle(); expect(screen.getByText("The places service isn't responding")).toBeTruthy(); expect(screen.getByText('Search Google Maps instead')).toBeTruthy();
+  await settle(); expect(screen.getByText("The list of places isn't loading")).toBeTruthy(); expect(screen.queryByText(/Google/)).toBeNull();
 });
 test('map: when it stops answering, the last list is shown and labelled as old', async () => {
   (global.fetch as jest.Mock).mockResolvedValue({ ok: true, status: 200, json: async () => ({ elements: [{ type: 'node', id: 1, lat: 5.61, lon: -0.187, tags: { shop: 'car_repair', name: 'Kofi Motors' } }] }) });

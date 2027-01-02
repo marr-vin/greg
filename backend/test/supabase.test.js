@@ -27,7 +27,7 @@ before(() => {
   psql(db, file('./support/legacy-data.sql'));
   beforeUpgrade = dump();
   const dir = new URL('../../supabase/migrations/', import.meta.url);
-  for (const name of readdirSync(dir).sort()) psql(db, readFileSync(new URL(name, dir), 'utf8'));
+  for (const name of readdirSync(dir).sort()) psql(db, readFileSync(new URL(name, dir), 'utf8').replace(/^create extension if not exists pg_(cron|net);$/gm, ''));
 });
 
 test('upgrade keeps existing data and converts dates', options, async () => {
@@ -166,7 +166,7 @@ test("one user cannot see or change another user's data", options, async () => {
   await assert.rejects(bob.updateProfile({ active_vehicle_id: OLD }), /foreign key/);
   const forged = await createPsqlClient(db, BOB).from('vehicles').insert({ year: 2020, make: 'X', model: 'Y', user_id: ALICE }).select('*');
   assert.match(forged.error.message, /row-level security/);
-  for (const table of ['maintenance_components', 'catalog_makes', 'emergency_guides', 'fuel_prices']) {
+  for (const table of ['maintenance_components', 'catalog_makes', 'emergency_guides', 'fuel_prices', 'places']) {
     const denied = await createPsqlClient(db, BOB).from(table).delete().select('*');
     assert.match(denied.error.message, /permission denied/);
   }
@@ -178,7 +178,7 @@ test("one user cannot see or change another user's data", options, async () => {
 
 test('every personal table, view and file is closed to everyone but its owner', options, async () => {
   const PERSONAL = ['vehicles', 'vehicle_vitals', 'maintenance_history', 'driving_habits', 'tasks', 'fuel_records', 'trips', 'part_reports', 'profiles'];
-  const SHARED = ['catalog_makes', 'catalog_models', 'emergency_guides', 'fuel_prices', 'maintenance_components'];
+  const SHARED = ['catalog_makes', 'catalog_models', 'emergency_guides', 'fuel_prices', 'maintenance_components', 'places'];
   // A table added later must be put in one of these lists, and so gets checked.
   assert.deepEqual(JSON.parse(psql(db, "select json_agg(tablename order by tablename) from pg_tables where schemaname = 'public'")), [...PERSONAL, ...SHARED].sort());
   assert.equal(psql(db, "select count(*) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity"), '0');
@@ -213,6 +213,29 @@ test('the database refuses oversized text, and new tables start closed', options
   assert.throws(() => alice('select * from public.later'), /permission denied/);
   assert.throws(() => alice('select public.later_fn()'), /permission denied/);
   psql(db, 'drop table public.later; drop function public.later_fn()');
+});
+
+test('places: a weekly refresh that never throws away a good list, and a search that keeps garages in view', options, () => {
+  const el = (id, lat, lon, tags) => ({ type: 'node', id, lat, lon, tags });
+  const fuel = Array.from({ length: 700 }, (_, i) => el(i + 1, 5.6 + (i % 30) * 0.001, -0.18 - i * 0.00001, { amenity: 'fuel', ...(i ? { name: `Station ${i}` } : {}) }));
+  const garages = [{ type: 'way', id: 9, center: { lat: 5.9, lon: -0.2 }, tags: { shop: 'car_repair', name: "Kofi's <b>Motors</b>", phone: '+233 20 111; +233 30', opening_hours: 'Mo-Sa 08:00-18:00', 'addr:street': 'Ring Road' } }, el(90008, 5.95, -0.2, { shop: 'tyres' }), { type: 'node', id: 90007, tags: { shop: 'car_repair' } }];
+  const answer = (content, status = 200) => { const id = psql(db, 'select greg_private.ask_for_places()'); psql(db, `insert into net._http_response values (${id}, ${status}, $x$${typeof content === 'string' ? content : JSON.stringify(content)}$x$, null)`); return psql(db, 'select greg_private.save_places()'); };
+  assert.equal(psql(db, 'select greg_private.save_places()'), 'no answer yet');
+  assert.match(answer('<html>busy</html>', 429), /^refused: 429/);
+  assert.match(answer({ elements: fuel.slice(0, 20) }), /^refused: only 20/);
+  assert.equal(answer({ elements: [...fuel, ...garages] }), 'saved 702 places');
+  assert.match(answer('not json'), /^refused/); assert.match(answer({ elements: fuel.slice(0, 200) }), /^refused: only 200/);
+  assert.equal(psql(db, 'select count(*) from public.places'), '702');
+  const near = (args) => JSON.parse(psql(db, `begin; set local role anon; select json_agg(x) from public.places_near(${args}) x; commit;`));
+  const all = near('5.6, -0.18'); assert.equal(all.filter((p) => p.kind === 'fuel').length, 60); assert.deepEqual(all.filter((p) => p.kind === 'mechanic').map((p) => p.name), ["Kofi's <b>Motors</b>", 'Tyre shop']);
+  const kofi = all.find((p) => p.id === 'way/9'); assert.equal(kofi.phone, '+233 20 111'); assert.ok(Math.abs(kofi.km - 33.4) < 0.5); assert.ok(all.every((p, i) => !i || p.km >= all[i - 1].km)); assert.equal(all[0].name, 'Fuel station');
+  assert.ok(near('5.6, -0.18, 1e9, 1000000').length <= 200);
+  // A place we hide stays hidden, one we add stays, and one that is gone from the map goes.
+  psql(db, "update public.places set hidden = true where id = 'way/9'; insert into public.places (id, kind, name, lat, lng) values ('greg/1', 'mechanic', 'Ours', 5.61, -0.18)");
+  assert.equal(answer({ elements: [...fuel.slice(1), ...garages.slice(1)] }), 'saved 700 places');
+  const after = near('5.6, -0.18'); assert.deepEqual(after.filter((p) => p.kind === 'mechanic').map((p) => p.name), ['Ours', 'Tyre shop']); assert.equal(psql(db, "select count(*) from public.places where id = 'node/1'"), '0');
+  assert.throws(() => psql(db, 'begin; set local role authenticated; select greg_private.save_places(); commit;'), /permission denied/);
+  assert.equal(psql(db, 'select count(*) from cron.job'), '2');
 });
 
 test('deleting an account removes its data', options, () => {
