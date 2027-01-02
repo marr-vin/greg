@@ -29,7 +29,7 @@ import { radius, space, touch } from '@/theme/tokens';
 function Avatar({ name }: { name: string }) {
   const { colors } = useTheme();
   const letters = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
-  return <Pressable accessibilityRole="button" accessibilityLabel="Profile and settings" onPress={() => router.push('/profile')} style={{ width: touch, height: touch, alignItems: 'center', justifyContent: 'center' }}>
+  return <Pressable accessibilityRole="button" accessibilityLabel="Profile and settings" onPress={() => router.navigate('/profile')} style={{ width: touch, height: touch, alignItems: 'center', justifyContent: 'center' }}>
     <View style={{ width: 48, height: 48, borderRadius: radius.full, backgroundColor: colors.sunken, alignItems: 'center', justifyContent: 'center' }}>
       {letters ? <T v="strong" maxFontSizeMultiplier={1.2}>{letters}</T> : <Icon name="account-outline" color={colors.text} />}
     </View>

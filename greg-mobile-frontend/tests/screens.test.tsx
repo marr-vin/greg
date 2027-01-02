@@ -223,3 +223,7 @@ test('garage: Edit opens this car, and its name opens the list of cars', async (
   await press(/^Edit Toyota Corolla/); await settle(); expect(screen).toHavePathname('/vehicle/v1'); await type('Year', '1800'); await press('Save changes'); expect(screen.getByText('Still to fix: year')).toBeTruthy();
   await type('Year', '2018'); await press('Save changes'); await settle(); expect(screen).toHavePathname('/'); expect((await saved()).vehicles[0].year).toBe(2018);
 });
+test('Profile has its own place in the bottom bar, and the picture in Garage still opens it', async () => {
+  await open('/', garage()); await press('Profile and settings'); await settle(); expect(screen).toHavePathname('/profile'); expect(screen.getByText('Appearance')).toBeTruthy();
+  await press('Go back'); await settle(); expect(screen).toHavePathname('/'); await fireEvent.press(screen.getAllByText('Profile').at(-1)!); await settle(); expect(screen).toHavePathname('/profile');
+});

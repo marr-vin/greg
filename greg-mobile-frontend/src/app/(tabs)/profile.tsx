@@ -31,10 +31,10 @@ export default function Profile() {
   const wipe = async (account: boolean) => {
     setWiping(false); setDeleting(false);
     const problem = await sync.erase(account); setLeaveError(problem);
-    if (!problem) { void syncReminders([]); router.dismissTo('/welcome'); }
+    if (!problem) { void syncReminders([]); setName(null); router.dismissTo('/welcome'); }
   };
-  const leave = async () => { setLeaving(false); const problem = await sync.logOut(); setLeaveError(problem); if (!problem) router.dismissTo('/welcome'); };
-  return <Screen header={<BackHeader title="Profile" />}>
+  const leave = async () => { setLeaving(false); const problem = await sync.logOut(); setLeaveError(problem); if (!problem) { setName(null); router.dismissTo('/welcome'); } };
+  return <Screen tabs header={<BackHeader title="Profile" />}>
     <View style={{ alignItems: 'center', gap: space.md }}>
       <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.sunken, alignItems: 'center', justifyContent: 'center' }}>{letters ? <T v="headline" accessibilityRole="none" maxFontSizeMultiplier={1.3} style={{ fontSize: 28, lineHeight: 34 }}>{letters}</T> : <Icon name="account-outline" size={40} color={colors.text} />}</View>
       <View><T v="headline" center>{data.prefs.name || 'Welcome to GREG'}</T>{auth.available ? null : <T center tone="textMuted">Not signed in</T>}</View></View>
