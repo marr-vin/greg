@@ -1,4 +1,5 @@
 import catalogue from '@/data/catalogue.json';
+import { indexCatalogue, searchCatalogue, type CatalogueCar } from '@/lib/catalogue';
 import { PARTS, TIERS_COMPLETE } from '@/data/components';
 import { addService, countsText, nextByDistance, parseData, partState, partStates, removeVehicle, visibleParts } from '@/lib/data';
 import { categoryHeadline, categoryStates, tally } from '@/lib/categories';
@@ -90,7 +91,21 @@ describe('vehicles', () => {
     for (const bad of ['', '{}', 'null', '{"version":1}', '{"version":1,"vehicles":[],"tasks":3}']) expect(() => parseData(bad)).toThrow();
     expect(parseData(JSON.stringify({ ...garage(), activeId: 'gone' })).activeId).toBe('v1');
   });
-  test('catalogue is complete', () => { expect(catalogue).toHaveLength(183); expect(catalogue.every((c) => c.make && c.model && ['Petrol', 'Diesel', 'Hybrid', 'Electric'].includes(c.fuel) && ['Automatic', 'Manual'].includes(c.transmission))).toBe(true); });
+  test('catalogue is complete', () => {
+    const cars: CatalogueCar[] = catalogue, names = cars.map((c) => `${c.make} ${c.model}`);
+    expect(cars.length).toBeGreaterThan(2500); expect(new Set(names.map((n) => n.toLowerCase())).size).toBe(cars.length);
+    expect(cars.every((c) => c.make && c.model && c.make.length <= 40 && c.model.length <= 40 && [1, 2, 3].includes(c.tier))).toBe(true);
+    // A value is either real or left for the owner, never a placeholder.
+    expect(cars.every((c) => [undefined, 'Petrol', 'Diesel', 'Hybrid', 'Electric'].includes(c.fuel) && [undefined, 'Automatic', 'Manual'].includes(c.transmission) && c.engine !== '')).toBe(true);
+    for (const n of ['Nissan Versa', 'Ferrari Roma', 'Bugatti Chiron', 'Ford Focus', 'Mazda CX-5', 'Toyota Vitz', 'Kia Morning', 'Daewoo Matiz', 'Opel Astra', 'Kantanka Onantefo', 'Lexus RX 350', 'Mercedes-Benz C300']) expect(names).toContain(n);
+  });
+  test('search finds cars however they are typed', () => {
+    const index = indexCatalogue(catalogue), first = (q: string) => { const c = searchCatalogue(index, q)[0]; return c && `${c.make} ${c.model}`; };
+    expect(first('versa')).toBe('Nissan Versa'); expect(first('crv')).toBe('Honda CR-V'); expect(first('f150')).toBe('Ford F-150'); expect(first('mazda 3')).toBe('Mazda Mazda3'); expect(first('benz c300')).toBe('Mercedes-Benz C300'); expect(first('Toyota Corolla')).toBe('Toyota Corolla');
+    expect(searchCatalogue(index, 'citroen')[0].make).toBe('Citroën'); expect(searchCatalogue(index, 'bugatti').length).toBeGreaterThan(5);
+    expect(searchCatalogue(index, 'MG').slice(0, 20).every((c) => c.make === 'MG')).toBe(true);
+    expect(searchCatalogue(index, 'zzzz')).toEqual([]); expect(searchCatalogue(index, ' - ')).toEqual([]);
+  });
 });
 describe('validation', () => {
   test('fuel rejects zero, negative and text', () => { for (const x of ['0', '-3', 'x', '']) expect(check.positive(x, 'the litres')).toBeTruthy(); expect(check.positive('0.5', 'the litres')).toBeNull(); });

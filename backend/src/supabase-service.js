@@ -132,9 +132,18 @@ export function createSupabaseGregService({ supabase, fetchFn = (...args) => fet
     /** Makes with their models. onlyGhana limits the list to makes sold in Ghana. */
     async getCatalogue({ onlyGhana = false } = {}) {
       const query = supabase.from('catalog_makes').select('*');
+      // Supabase sends at most 1,000 rows at a time.
+      const allModels = async () => {
+        const rows = [];
+        for (let at = 0; ; at += 1000) {
+          const page = await run(supabase.from('catalog_models').select('*').order('id', { ascending: true }).range(at, at + 999));
+          rows.push(...page);
+          if (page.length < 1000) return rows.sort((a, b) => a.model.localeCompare(b.model));
+        }
+      };
       const [makes, models] = await Promise.all([
         run((onlyGhana ? query.eq('ghana_market', true) : query).order('name', { ascending: true })),
-        run(supabase.from('catalog_models').select('*').order('model', { ascending: true })),
+        allModels(),
       ]);
       return makes.map((make) => ({ ...make, models: models.filter((m) => m.make_id === make.id).sort((a, b) => a.ghana_tier - b.ghana_tier) }));
     },

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { DateField } from '@/components/DateField';
 import { blankSpecs, specErrors, SpecFields, specsToVehicle, type Specs } from '@/components/SpecFields';
 import { BackHeader, Banner, Button, Card, Chip, Chips, Choice, Field, Icon, IconTile, Row, Screen, Section, T, Toggle } from '@/components/ui';
-import { useCatalogue } from '@/lib/catalogue';
+import { indexCatalogue, searchCatalogue, useCatalogue } from '@/lib/catalogue';
 import type { FuelType, Transmission } from '@/data/components';
 import { addVehicle, visibleParts, type Habits, type ServiceRecord, type Vehicle } from '@/lib/data';
 import { formatDate, type ISODate } from '@/lib/dates';
@@ -80,14 +80,18 @@ export default function NewVehicle() {
       </View>; })}</Card>
   </Screen>;
 }
+/** More rows than this make the list slow to scroll on older phones. */
+const SHOWN = 150;
 function Pick({ header, onStart }: { header: React.ReactNode; onStart: (s: Partial<Specs>) => void }) {
   const [query, setQuery] = useState(''), [vin, setVin] = useState(''), [byVin, setByVin] = useState(false), [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false), [result, setResult] = useState<VinResult | null>(null);
-  const q = query.trim().toLowerCase();
+  const [allMakes, setAllMakes] = useState(false);
+  const q = query.trim();
   const catalogue = useCatalogue();
-  const popular = useMemo(() => [...catalogue].sort((a, b) => a.tier - b.tier || `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`)), [catalogue]);
-  const makes = useMemo(() => [...new Set(catalogue.map((c) => c.make))].sort(), [catalogue]);
-  const found = useMemo(() => (q ? popular.filter((c) => `${c.make} ${c.model}`.toLowerCase().includes(q)) : QUICK.flatMap((name) => catalogue.filter((c) => `${c.make} ${c.model}` === name))), [q, popular, catalogue]);
+  const index = useMemo(() => indexCatalogue(catalogue), [catalogue]);
+  // The makes seen most in Ghana first. The rest, over 100, open with one tap.
+  const makes = useMemo(() => [...new Set(catalogue.filter((c) => allMakes || c.tier === 1).map((c) => c.make))].sort((a, b) => a.localeCompare(b)), [catalogue, allMakes]);
+  const found = useMemo(() => (q ? searchCatalogue(index, q) : QUICK.flatMap((name) => catalogue.filter((c) => `${c.make} ${c.model}` === name))), [q, index, catalogue]);
   const decode = async () => {
     const problem = check.vin(vin);
     setError(problem); setResult(null);
@@ -106,9 +110,11 @@ function Pick({ header, onStart }: { header: React.ReactNode; onStart: (s: Parti
   return <Screen header={header}>
     <View style={{ gap: space.lg }}><Field label="Search make or model" placeholder="Toyota Corolla" value={query} onChangeText={setQuery} autoCorrect={false} left={<Icon name="magnify" />} />
       <Card flush><Row first title="Use a VIN" left={<IconTile name="barcode" />} right={<Icon name="chevron-right" />} onPress={() => setByVin(true)} /><Row title="Enter details myself" left={<IconTile name="pencil-outline" />} right={<Icon name="chevron-right" />} onPress={manual} /></Card></View>
-    {found.length ? <Card flush title={q ? `Matches (${found.length})` : 'Quick picks'}>{found.slice(0, 60).map((c, i) => <Row key={`${c.make} ${c.model}`} first={i === 0} title={`${c.make} ${c.model}`} detail={`${c.engine}, ${c.fuel.toLowerCase()}, ${c.transmission.toLowerCase()}`} right={<Icon name="chevron-right" />}
-        onPress={() => onStart({ make: c.make, model: c.model, engine: c.engine, fuel: c.fuel as FuelType, transmission: c.transmission as Transmission })} />)}</Card>
+    {found.length ? <Card flush title={q ? `Matches (${found.length})` : 'Quick picks'}>{found.slice(0, SHOWN).map((c, i) => <Row key={`${c.make} ${c.model}`} first={i === 0} title={`${c.make} ${c.model}`} detail={[c.engine, c.fuel?.toLowerCase(), c.transmission?.toLowerCase()].filter(Boolean).join(', ') || undefined} right={<Icon name="chevron-right" />}
+        onPress={() => onStart({ make: c.make, model: c.model, engine: c.engine ?? '', fuel: (c.fuel as FuelType | undefined) ?? null, transmission: (c.transmission as Transmission | undefined) ?? null })} />)}
+      {found.length > SHOWN ? <Row title="Type more to narrow it down" detail={`Showing the first ${SHOWN} of ${found.length}`} /> : null}</Card>
       : <T tone="textMuted">{`"${query.trim()}" isn't in the list. You can enter the details yourself.`}</T>}
-    {q ? null : <Section title="Browse by make"><Chips>{makes.map((m) => <Chip key={m} label={m} onPress={() => setQuery(m)} />)}</Chips></Section>}
+    {q ? null : <Section title="Browse by make"><Chips>{makes.map((m) => <Chip key={m} label={m} onPress={() => setQuery(m)} />)}</Chips>
+      {allMakes ? null : <Button kind="plain" title="Show all makes" onPress={() => setAllMakes(true)} />}</Section>}
   </Screen>;
 }

@@ -27,6 +27,7 @@ export function createPsqlClient(db, userId, role = 'authenticated') {
     eq(col, value) { this.where.push(`${col} = ${lit(value)}`); return this; }
     order(col, { ascending }) { this.tail += ` order by ${col} ${ascending ? 'asc' : 'desc'}`; return this; }
     limit(n) { this.tail += ` limit ${n}`; return this; }
+    range(from, to) { this.tail += ` limit ${to - from + 1} offset ${from}`; return this; }
     sql() {
       const where = this.where.length ? ` where ${this.where.join(' and ')}` : '';
       const back = ` returning ${this.cols}`;

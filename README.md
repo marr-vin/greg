@@ -18,7 +18,7 @@ Car maintenance and diagnostics app. The target is the **mobile app** (Expo / Re
 | `backend/src/greg-service.js` | Original web logic: vehicles, service history, tasks, fuel logs, fuel prediction, VIN lookup, nearby places |
 | `backend/src/catalogue.js` | Due-item ordering, guide and hotline search, new-vehicle set-up, points |
 | `supabase/live/schema.sql` | The existing Supabase structure, as exported |
-| `backend/data/vehicle-catalogue.json` | 40 makes and 183 models |
+| `backend/data/vehicle-catalogue.json` | The original 40 makes and 183 models. The full list is described in `docs/car-list.md` |
 | `backend/data/greg-rules.json` | 17 service intervals, 19 emergency guides, hotlines, checklists, vehicle presets |
 | `backend/db/schema.sql` | July 2026 server database: 12 tables, structure only |
 | `docs/technical-specification.md` | Full specification, defects and open questions |

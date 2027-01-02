@@ -47,8 +47,11 @@ test('upgrade fixes shared content', options, async () => {
   assert.ok(!JSON.stringify(await s.getEmergencyGuides()).includes('123 4567'));
   assert.match(JSON.stringify(await s.getEmergencyGuides()), /"191"/);
   const makes = await s.getCatalogue({ onlyGhana: true });
-  assert.deepEqual(makes.map((m) => [m.name, m.models.length]), [['Citroën', 1]]);
-  assert.equal((await s.getCatalogue()).length, 2);
+  assert.ok(makes.every((m) => m.ghana_market) && makes.some((m) => m.name === 'Daewoo'));
+  const all = await s.getCatalogue(), models = (make) => all.find((m) => m.name === make)?.models.map((x) => x.model) ?? [];
+  assert.ok(all.reduce((n, m) => n + m.models.length, 0) > 1000, 'reads past the 1,000 row limit');
+  assert.ok(models('Ferrari').includes('Roma') && models('Bugatti').includes('Chiron'));
+  assert.equal(all.find((m) => m.name === 'Ferrari').models[0].default_fuel_type, null, 'unknown values stay empty');
 });
 
 // Set by 20270101110211_greg_app_sync.sql, from the owners' research.
