@@ -51,3 +51,7 @@ npm test
 - Both `.env` files, because they hold live settings. `backend/.env.example` lists the web server's variable names. The mobile app also needs `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
 - The database backup, because it holds real users' emails and password hashes.
 - The development log, `node_modules`, Expo starter images and the old `.agents` instructions.
+
+## Credits
+
+Vehicle data by [VehiclesDB](https://vehiclesdb.com) (CC BY 4.0), with data from NHTSA. See `docs/car-list.md`.
