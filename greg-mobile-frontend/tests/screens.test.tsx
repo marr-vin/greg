@@ -209,3 +209,17 @@ test('garage: a car added before can let GREG keep count, without changing its r
   await open('/', garage()); await press('Update odometer'); await press(/^Let GREG keep count/); await press('Save'); expect(screen.getByText('Enter the amount as a number')).toBeTruthy();
   await type('How much fuel do you buy a day?', '26'); expect(screen.getByText(/about 24 km a day/)).toBeTruthy(); await press('Save'); await settle(); expect((await saved()).vehicles[0]).toMatchObject({ odometer: 84210, usage: { daily: 24, guess: false } });
 });
+
+test('a car whose fuel and gearbox are unknown says exactly what is missing, and goes on once it is filled in', async () => {
+  await open('/vehicle/new', garage({ vehicles: [], activeId: null })); await type('Search make or model', 'versa'); await press(/^Nissan Versa$/);
+  await press('Continue'); expect(screen.getByText('Still to fix: year, fuel type and transmission')).toBeTruthy(); expect(screen.getByText('Choose a fuel type')).toBeTruthy(); expect(screen.getByText('Choose a transmission')).toBeTruthy(); expect(screen.getByText('Fuel type')).toBeTruthy();
+  await type('Year', '2019'); expect(screen.getByText('Still to fix: fuel type and transmission')).toBeTruthy(); await press('Continue'); expect(screen.getByText('Specifications')).toBeTruthy();
+  await press('Petrol'); expect(screen.queryByText('Choose a fuel type')).toBeNull(); expect(screen.getByText('Still to fix: transmission')).toBeTruthy(); await press('Automatic'); expect(screen.queryByText(/Still to fix/)).toBeNull();
+  await press('Continue'); expect(screen.getByText('Step 2 of 3: your fuel')).toBeTruthy(); expect(screen.queryByText('Enter the amount as a number')).toBeNull();
+});
+test('garage: Edit opens this car, and its name opens the list of cars', async () => {
+  await open('/', garage({ vehicles: [car(), car({ id: 'v2', make: 'Kia', model: 'Rio', nickname: 'Blue' })], activeId: 'v2' }));
+  await press(/^Blue\. Your vehicles/); expect(screen.getByText('Your vehicles')).toBeTruthy(); await press(/^Toyota Corolla/); await settle(); expect((await saved()).activeId).toBe('v1');
+  await press(/^Edit Toyota Corolla/); await settle(); expect(screen).toHavePathname('/vehicle/v1'); await type('Year', '1800'); await press('Save changes'); expect(screen.getByText('Still to fix: year')).toBeTruthy();
+  await type('Year', '2018'); await press('Save changes'); await settle(); expect(screen).toHavePathname('/'); expect((await saved()).vehicles[0].year).toBe(2018);
+});

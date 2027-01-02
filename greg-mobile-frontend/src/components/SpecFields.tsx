@@ -16,6 +16,12 @@ export const specErrors = (s: Specs) => ({
   make: check.words(s.make, 'Enter the make'), model: check.words(s.model, 'Enter the model'), year: check.year(s.year), odometer: check.odometer(s.odometer),
   fuel: s.fuel ? null : 'Choose a fuel type', transmission: s.transmission ? null : 'Choose a transmission',
 });
+const NAMES: Record<keyof ReturnType<typeof specErrors>, string> = { make: 'make', model: 'model', year: 'year', odometer: 'odometer', fuel: 'fuel type', transmission: 'transmission' };
+/** Says which fields stop the form, so the message by the button is never a riddle. Null when it can go on. */
+export function stillToFix(errors: ReturnType<typeof specErrors>): string | null {
+  const left = (Object.keys(NAMES) as (keyof typeof NAMES)[]).filter((k) => errors[k]).map((k) => NAMES[k]);
+  return left.length ? `Still to fix: ${left.length > 1 ? `${left.slice(0, -1).join(', ')} and ${left.at(-1)}` : left[0]}` : null;
+}
 export const specsToVehicle = (s: Specs): Pick<Vehicle, 'make' | 'model' | 'year' | 'nickname' | 'odometer' | 'fuel' | 'engine' | 'transmission' | 'paint' | 'shape'> => ({
   make: cleanLine(s.make).slice(0, 40), model: cleanLine(s.model).slice(0, 40), year: parseNumber(s.year)!, nickname: cleanLine(s.nickname), odometer: Math.round(parseNumber(s.odometer)!), fuel: s.fuel!, engine: cleanLine(s.engine).slice(0, 40), transmission: s.transmission!, paint: s.paint, shape: s.shape ?? guessShape(s.model),
 });
@@ -42,8 +48,8 @@ export function SpecFields({ value, onChange, errors, hint, noOdometer }: { valu
       <Field label="Model" value={value.model} onChangeText={set('model')} error={errors?.model} maxLength={40} /></Pair>
     <Pair><Field label="Year" keyboardType="number-pad" value={value.year} onChangeText={set('year')} error={errors?.year} maxLength={4} />
       <Field label="Engine (optional)" value={value.engine} onChangeText={set('engine')} placeholder="1.8L I4" maxLength={40} /></Pair>
-    <Choice label={errors?.fuel ?? 'Fuel type'} options={(['Petrol', 'Diesel', 'Hybrid', 'Electric'] as const).map((v) => ({ value: v, label: v }))} value={value.fuel} onChange={set('fuel')} />
-    <Choice label={errors?.transmission ?? 'Transmission'} options={(['Automatic', 'Manual'] as const).map((v) => ({ value: v, label: v }))} value={value.transmission} onChange={set('transmission')} />
+    <Choice label="Fuel type" error={errors?.fuel} options={(['Petrol', 'Diesel', 'Hybrid', 'Electric'] as const).map((v) => ({ value: v, label: v }))} value={value.fuel} onChange={set('fuel')} />
+    <Choice label="Transmission" error={errors?.transmission} options={(['Automatic', 'Manual'] as const).map((v) => ({ value: v, label: v }))} value={value.transmission} onChange={set('transmission')} />
     <Field label="Nickname (optional)" value={value.nickname} onChangeText={set('nickname')} maxLength={30} />
   </>;
 }

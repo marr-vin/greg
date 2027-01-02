@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { createContext, useContext, useEffect, useState, useRef, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type AccessibilityState, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useState, useRef, type ComponentProps, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import { ActivityIndicator, Animated, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type AccessibilityState, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { tapFeedback } from '@/lib/haptics';
@@ -23,16 +23,45 @@ export function T({ v = 'body', tone, right, center, tabular, style, ...rest }: 
     style={[type[v], { color: colors[tone ?? (muted ? 'textMuted' : 'text')] }, right && { textAlign: 'right' }, center && { textAlign: 'center' }, tabular && { fontVariant: ['tabular-nums'] }, style]} />;
 }
 
-/** One left edge for every screen: 20 points, with a readable maximum width on tablets. */
-export function Screen({ children, header, footer, tabs }: { children: ReactNode; header?: ReactNode; footer?: ReactNode; tabs?: boolean }) {
+type Box = ComponentRef<typeof View>;
+type Spot = RefObject<Box | null>;
+const Problems = createContext<(spot: Spot) => () => void>(() => () => {});
+/** For anything that can show an error. Lets its Screen scroll to it. */
+export function useProblem(error: string | null | undefined): Spot {
+  const add = useContext(Problems), spot = useRef<Box>(null), wrong = !!error;
+  useEffect(() => (wrong ? add(spot) : undefined), [add, wrong]);
+  return spot;
+}
+export const ErrorText = ({ text }: { text: string }) => {
   const { colors } = useTheme();
+  return <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="alert-circle-outline" size={18} color={colors.dangerText} /><T v="secondary" tone="dangerText" style={{ flex: 1 }}>{text}</T></View>;
+};
+/**
+ * One left edge for every screen: 20 points, with a readable maximum width on tablets.
+ * Each time `refused` goes up, it scrolls to the first field with an error, so nobody is stopped by one they can't see.
+ */
+export function Screen({ children, header, footer, tabs, refused = 0 }: { children: ReactNode; header?: ReactNode; footer?: ReactNode; tabs?: boolean; refused?: number }) {
+  const { colors, reduceMotion } = useTheme();
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null), content = useRef<Box>(null), spots = useRef(new Set<Spot>()), seen = useRef(refused);
+  const add = useCallback((spot: Spot) => { const all = spots.current; all.add(spot); return () => { all.delete(spot); }; }, []);
+  useEffect(() => {
+    if (refused === seen.current) return;
+    seen.current = refused; Keyboard.dismiss();
+    // After the errors are drawn, since they push things down.
+    const timer = setTimeout(() => {
+      let top = Infinity;
+      for (const spot of spots.current) if (content.current) spot.current?.measureLayout?.(content.current, (_x, y) => { if (y < top) { top = y; scroll.current?.scrollTo({ y: Math.max(0, y - 16), animated: !reduceMotion }); } }, () => {});
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [refused, reduceMotion]);
   return (
     <View style={{ flex: 1, backgroundColor: colors.canvas, paddingTop: insets.top }}>
       {header ? <View style={[styles.column, { paddingHorizontal: space.screen }]}>{header}</View> : null}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.column, { paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.xxl + (footer || tabs ? 0 : insets.bottom), gap: space.xl }]}
-        keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        {children}
+      <ScrollView ref={scroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <View ref={content} collapsable={false} style={[styles.column, { paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.xxl + (footer || tabs ? 0 : insets.bottom), gap: space.xl }]}>
+          <Problems.Provider value={add}>{children}</Problems.Provider>
+        </View>
       </ScrollView>
       {footer ? <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.canvas }}>
         <View style={[styles.column, { paddingHorizontal: space.screen, paddingTop: space.md, paddingBottom: space.md + insets.bottom, gap: space.sm }]}>{footer}</View>
@@ -129,19 +158,21 @@ export function Chip({ label, selected, onPress, icon, fill }: { fill?: boolean;
 }
 export const Chips = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{children}</View>;
 /** Two to four short options in one track. It wraps when the text is large. */
-export function Segments<V extends string | number>({ options, value, onChange }: { options: { value: V; label: string }[]; value: V | null; onChange: (v: V) => void }) {
+export function Segments<V extends string | number>({ options, value, onChange, wrong }: { options: { value: V; label: string }[]; value: V | null; onChange: (v: V) => void; wrong?: boolean }) {
   const { colors, scheme } = useTheme();
   const bg = scheme === 'dark' ? colors.primary : colors.surface, fg = scheme === 'dark' ? colors.onPrimary : colors.primary;
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', padding: space.xs, borderRadius: 26, backgroundColor: colors.sunken }}>
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', padding: space.xs, borderRadius: 26, backgroundColor: colors.sunken, ...(wrong ? { borderWidth: 2, borderColor: colors.dangerText } : null) }}>
     {options.map((o) => { const on = o.value === value;
       return <Pressable key={String(o.value)} accessibilityRole="button" accessibilityState={{ selected: on }} aria-pressed={on} accessibilityLabel={o.label} onPress={() => onChange(o.value)}
         style={({ pressed }) => ({ flexGrow: 1, minHeight: 44, paddingHorizontal: space.sm, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? bg : 'transparent', opacity: pressed ? 0.7 : 1 })}>
         <T v="label" center style={{ color: on ? fg : colors.text }}>{o.label}</T></Pressable>; })}</View>;
 }
-export function Choice<V extends string | number>({ label, options, value, onChange }: { label: string; options: { value: V; label: string }[]; value: V | null; onChange: (v: V) => void }) {
-  return <View style={{ gap: space.sm }} accessibilityLabel={label}><T v="label">{label}</T>
-    {options.length <= 4 ? <Segments options={options} value={value} onChange={onChange} />
-      : <Chips>{options.map((o) => <Chip key={String(o.value)} label={o.label} selected={o.value === value} onPress={() => onChange(o.value)} />)}</Chips>}</View>;
+export function Choice<V extends string | number>({ label, options, value, onChange, error }: { label: string; options: { value: V; label: string }[]; value: V | null; onChange: (v: V) => void; error?: string | null }) {
+  const spot = useProblem(error);
+  return <View ref={spot} collapsable={false} style={{ gap: space.sm }} accessibilityLabel={label}><T v="label">{label}</T>
+    {options.length <= 4 ? <Segments options={options} value={value} onChange={onChange} wrong={!!error} />
+      : <Chips>{options.map((o) => <Chip key={String(o.value)} label={o.label} selected={o.value === value} onPress={() => onChange(o.value)} />)}</Chips>}
+    {error ? <ErrorText text={error} /> : null}</View>;
 }
 export type TypingBox = ComponentRef<typeof TextInput> | null;
 /** Set by a Sheet. A box reports itself here while it is being typed in, so it can be scrolled into view. */
@@ -149,8 +180,8 @@ export const RevealField = createContext<(box: TypingBox) => void>(() => {});
 export function Field({ label, unit, error, hint, left, right, hideLabel, ...input }: TextInputProps & { label: string; hideLabel?: boolean; left?: ReactNode; unit?: string; error?: string | null; hint?: string; right?: ReactNode }) {
   const { colors, scheme } = useTheme();
   const [focused, setFocused] = useState(false);
-  const reveal = useContext(RevealField), box = useRef<ComponentRef<typeof TextInput>>(null);
-  return <View style={{ gap: 6 }}>
+  const reveal = useContext(RevealField), box = useRef<ComponentRef<typeof TextInput>>(null), spot = useProblem(error);
+  return <View ref={spot} collapsable={false} style={{ gap: 6 }}>
     {hideLabel ? null : <T v="label">{label}</T>}
     <View style={[styles.field, { backgroundColor: colors.surface, borderColor: error ? colors.dangerText : focused ? colors.primary : colors.control, borderWidth: error || focused ? 2 : 1, paddingHorizontal: error || focused ? space.lg - 1 : space.lg }]}>
       {left}
@@ -158,7 +189,7 @@ export function Field({ label, unit, error, hint, left, right, hideLabel, ...inp
         {...input} onFocus={(e) => { setFocused(true); reveal(box.current); input.onFocus?.(e); }} onBlur={(e) => { setFocused(false); reveal(null); input.onBlur?.(e); }} style={[type.body, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null, { lineHeight: undefined, flex: 1, minWidth: 0, minHeight: touch, color: colors.text, paddingVertical: space.sm }, unit ? { fontVariant: ['tabular-nums'] } : null, input.style]} />
       {unit ? <T tone="textMuted">{unit}</T> : null}{right}
     </View>
-    {error ? <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'center' }} accessibilityLiveRegion="polite"><Icon name="alert-circle-outline" size={16} color={colors.dangerText} /><T v="secondary" tone="dangerText" style={{ flex: 1 }}>{error}</T></View>
+    {error ? <ErrorText text={error} />
       : hint ? <T v="secondary">{hint}</T> : null}
   </View>;
 }

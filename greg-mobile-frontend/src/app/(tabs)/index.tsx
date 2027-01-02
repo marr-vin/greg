@@ -102,16 +102,18 @@ function TaskSheet({ vehicle, onClose }: { vehicle: Vehicle; onClose: () => void
 
 const HERO_CAR = 112;
 /** The active vehicle, like the card at the top of a banking app. The car rolls in once. */
-function Hero({ vehicle, many, onManage }: { vehicle: Vehicle; many: boolean; onManage: () => void }) {
+function Hero({ vehicle, onPick, onEdit }: { vehicle: Vehicle; onPick: () => void; onEdit: () => void }) {
   const { colors } = useTheme();
   const [w, setW] = useState(0);
   const car = Math.min(256, w - 90), about = [vehicle.nickname ? `${vehicle.make} ${vehicle.model}` : null, vehicle.year, vehicle.fuel.toLowerCase(), vehicle.transmission.toLowerCase()].filter(Boolean).join(', ');
   return <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={{ borderRadius: radius.hero, backgroundColor: colors.hero, overflow: 'hidden', padding: 22 }}>
     <Svg width="100%" height={128} viewBox="0 0 350 128" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0 }}><Path d="M0 128 C80 92 180 96 350 60 L350 0 L0 0 Z" fill="#FFFFFF" fillOpacity={0.06} /></Svg>
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
-      <View style={{ flex: 1 }}><T v="headline" style={{ color: colors.onHero }}>{vehicle.nickname || `${vehicle.make} ${vehicle.model}`}</T><T v="secondary" style={{ color: colors.heroMuted }}>{about}</T></View>
-      <Pressable accessibilityRole="button" accessibilityLabel={many ? 'Switch vehicle' : 'Manage vehicles'} onPress={onManage} style={({ pressed }) => ({ minHeight: 44, marginTop: -6, marginRight: -8, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', opacity: pressed ? 0.6 : 1 })}>
-        <T v="label" style={{ color: colors.onHero }}>{many ? 'Switch' : 'Manage'}</T></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${vehicleName(vehicle)}. Your vehicles`} accessibilityHint="Switch to another vehicle, or add one" onPress={onPick} style={({ pressed }) => ({ flex: 1, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}><T v="headline" accessibilityRole="none" style={{ color: colors.onHero, flexShrink: 1 }}>{vehicle.nickname || `${vehicle.make} ${vehicle.model}`}</T><Icon name="chevron-down" size={28} color={colors.onHero} /></View>
+        <T v="secondary" style={{ color: colors.heroMuted }}>{about}</T></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${vehicleName(vehicle)}`} onPress={onEdit} style={({ pressed }) => ({ minHeight: 44, marginTop: -6, marginRight: -8, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.14)', opacity: pressed ? 0.6 : 1 })}>
+        <Icon name="pencil-outline" size={18} color={colors.onHero} /><T v="label" style={{ color: colors.onHero }}>Edit</T></Pressable>
     </View>
     <View style={{ height: HERO_CAR, marginHorizontal: -22 }}>{w ? <DriveIn key={vehicle.id} w={w} top={(HERO_CAR - car * 0.3125) / 2 + 4} shape={vehicle.shape ?? 'sedan'} paint={paintHex(vehicle.paint)} carWidth={car} /> : null}</View>
     <T v="label" style={{ color: colors.heroMuted }}>Odometer</T>
@@ -149,7 +151,7 @@ export default function Garage() {
   const noRecords = states.every((s) => s.status === 'no_record');
   return <Screen tabs header={header}>
     {banners}
-    <Hero vehicle={vehicle} many={data.vehicles.length > 1} onManage={() => setSheet('vehicles')} />
+    <Hero vehicle={vehicle} onPick={() => setSheet('vehicles')} onEdit={() => router.push({ pathname: '/vehicle/[id]', params: { id: vehicle.id } })} />
     <View style={{ flexDirection: 'row', gap: space.sm }}>
       <Quick main icon="speedometer" title="Odometer" label="Update odometer" onPress={() => setSheet('odometer')} />
       {vehicle.fuel === 'Electric' ? null : <Quick icon="gas-station" title="Fuel" label="Plan or log fuel" onPress={() => router.navigate('/fuel')} />}

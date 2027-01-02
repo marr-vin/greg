@@ -3,11 +3,12 @@ import { Keyboard, Pressable, View } from 'react-native';
 import { addDays, addMonths, daysInMonth, formatDate, MONTHS, parts, toISO, type ISODate } from '@/lib/dates';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
-import { Chip, Chips, Icon, IconButton, T } from './ui';
+import { Chip, Chips, ErrorText, Icon, IconButton, T, useProblem } from './ui';
 
 /** Opens under the field, not in a second sheet, so it behaves the same on every platform. */
 export function DateField({ label, value, onChange, today, future, error }: { label: string; value: ISODate | null; onChange: (d: ISODate | null) => void; today: ISODate; future?: boolean; error?: string | null }) {
   const { colors } = useTheme();
+  const spot = useProblem(error);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(value ?? today);
   const { y, m } = parts(view);
@@ -19,13 +20,13 @@ export function DateField({ label, value, onChange, today, future, error }: { la
   const first = future ? today : '1950-01-01', last = future ? addMonths(today, 120) : today;
   const blocked = (d: ISODate) => d < first || d > last;
   const move = (n: number) => setView((v) => { const to = addMonths(`${v.slice(0, 7)}-01`, n), low = `${first.slice(0, 7)}-01`; return to < low ? low : to > last ? `${last.slice(0, 7)}-01` : to; });
-  return <View style={{ gap: 6 }}>
+  return <View ref={spot} collapsable={false} style={{ gap: 6 }}>
     <T v="label">{label}</T>
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${value ? formatDate(value) : 'not set'}`} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => { Keyboard.dismiss(); setView(value ?? today); setOpen(!open); }}
       style={{ minHeight: 56, borderRadius: radius.field, borderWidth: error ? 2 : 1, borderColor: error ? colors.dangerText : colors.control, backgroundColor: colors.surface, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center' }}>
       <T style={{ flex: 1 }} tone={value ? 'text' : 'textMuted'} tabular>{value ? formatDate(value) : 'Choose a date'}</T><Icon name="calendar-month-outline" size={20} />
     </Pressable>
-    {error ? <T v="secondary" tone="dangerText">{error}</T> : null}
+    {error ? <ErrorText text={error} /> : null}
     {open ? <View style={{ borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: space.sm, gap: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <IconButton icon="chevron-double-left" label="Previous year" onPress={() => move(-12)} style={{ width: 44 }} /><IconButton icon="chevron-left" label="Previous month" onPress={() => move(-1)} style={{ width: 44 }} />

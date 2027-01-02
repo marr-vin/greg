@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { DateField } from '@/components/DateField';
 import { FuelUse, readSpend, spendError, type Spend } from '@/components/FuelUse';
-import { blankSpecs, specErrors, SpecFields, specsToVehicle, type Specs } from '@/components/SpecFields';
+import { blankSpecs, specErrors, SpecFields, specsToVehicle, stillToFix, type Specs } from '@/components/SpecFields';
 import { BackHeader, Button, Card, Chip, Chips, Choice, Field, Icon, IconTile, Row, Screen, Section, T } from '@/components/ui';
 import { indexCatalogue, searchCatalogue, useCatalogue } from '@/lib/catalogue';
 import type { FuelType, Transmission } from '@/data/components';
@@ -28,14 +28,15 @@ const QUICK = ['Toyota Corolla', 'Honda Civic', 'Nissan Altima', 'Ford Focus', '
 
 export default function NewVehicle() {
   const { today, update } = useGarage(), { colors } = useTheme();
-  const [step, setStep] = useState<Step>('pick'), [tried, setTried] = useState(false);
+  const [step, setStep] = useState<Step>('pick'), [refused, setRefused] = useState(0), tried = refused > 0, refuse = () => setRefused((n) => n + 1);
   const [specs, setSpecs] = useState<Specs>(blankSpecs);
   const [spend, setSpend] = useState<Spend>({ amount: '', per: 'day' }), [had, setHad] = useState<Had>({ count: '', unit: 'years' }), [known, setKnown] = useState(false), prices = useFuelPrices();
   const [entries, setEntries] = useState<Record<string, ISODate | null>>({}), [openPart, setOpenPart] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const go = (s: Step) => { setTried(false); setStep(s); };
+  const go = (s: Step) => { setRefused(0); setStep(s); };
   const start = (s: Partial<Specs>) => { setSpecs({ ...blankSpecs, ...s }); go('specs'); };
   const errors = { ...specErrors(specs), odometer: null }, fuel = specs.fuel ?? 'Petrol', made = parseNumber(specs.year);
+  const left = stillToFix(errors);
   // The odometer comes from fuel and time, or from the dashboard if they know it.
   const use = readSpend(spend, fuel, specs.shape ?? guessShape(specs.model), prices), months = (parseNumber(had.count) ?? 0) * (had.unit === 'years' ? 12 : 1);
   const hadError = check.positive(had.count, 'the time') ?? (made && months > (Number(today.slice(0, 4)) - made + 2) * 12 ? `That is longer ago than your ${made} vehicle was made` : null);
@@ -47,7 +48,7 @@ export default function NewVehicle() {
   const filled = parts.filter((p) => entries[p.key]), bad = parts.filter((p) => entryError(p.key));
 
   const save = (withHistory: boolean) => {
-    if (withHistory && bad.length) { setTried(true); setOpenPart(bad[0].key); return; }
+    if (withHistory && bad.length) { setOpenPart(bad[0].key); refuse(); return; }
     if (!counted) return go('habits');
     setSaving(true);
     const id = newId();
@@ -63,19 +64,19 @@ export default function NewVehicle() {
   const at = step === 'specs' ? 1 : step === 'habits' ? 2 : 3;
   const count = <View style={{ gap: space.sm }}><View style={{ flexDirection: 'row', gap: 6 }}>{[1, 2, 3].map((n) => <View key={n} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: n <= at ? colors.accent : colors.rail === colors.canvas ? colors.sunken : colors.rail }} />)}</View>
     <T v="secondary">Step {at} of 3: {{ specs: specs.make ? `${specs.make} ${specs.model}` : 'your car', habits: fuel === 'Electric' ? 'how you drive' : 'your fuel', history: 'last services' }[step]}</T></View>;
-  if (step === 'specs') return <Screen key="specs" header={header} footer={<>{tried && Object.values(errors).some(Boolean) ? <T v="secondary" tone="dangerText">Check the fields marked above.</T> : null}<Button title="Continue" onPress={() => (Object.values(errors).some(Boolean) ? setTried(true) : go('habits'))} /></>}>
+  if (step === 'specs') return <Screen key="specs" refused={refused} header={header} footer={<>{tried && left ? <T v="secondary" tone="dangerText">{left}</T> : null}<Button title="Continue" onPress={() => (left ? refuse() : go('habits'))} /></>}>
     {count}<SpecFields noOdometer value={specs} onChange={setSpecs} errors={tried ? errors : null} />
   </Screen>;
-  if (step === 'habits') return <Screen key="habits" header={header} footer={<Button title="Continue" onPress={() => (useError ? setTried(true) : go('history'))} />}>
+  if (step === 'habits') return <Screen key="habits" refused={refused} header={header} footer={<Button title="Continue" onPress={() => (useError ? refuse() : go('history'))} />}>
     {count}
     <FuelUse value={spend} onChange={setSpend} fuel={fuel} error={tried ? spendError(spend, fuel) : null} />
     {known ? <Field label="Odometer on your dashboard" unit="km" keyboardType="number-pad" value={specs.odometer} onChangeText={(odometer) => setSpecs({ ...specs, odometer })} error={tried ? readingError : null} />
       : <><Field label="How long have you used this car?" keyboardType="decimal-pad" value={had.count} onChangeText={(text) => setHad({ ...had, count: text })} error={tried ? hadError : null} />
         <Choice label="Count it in" value={had.unit} onChange={(unit) => setHad({ ...had, unit })} options={[{ value: 'years', label: 'Years' }, { value: 'months', label: 'Months' }]} /></>}
     {counted ? <Card><T v="label" tone="textMuted">Odometer</T><T v="headline" tabular>{km(counted.odometer)}</T><T v="secondary">GREG adds about {formatNumber(counted.usage.daily)} km a day, so you don&apos;t have to.</T></Card> : null}
-    <Button kind="plain" title={known ? "I don't know my odometer" : 'I know my odometer'} onPress={() => { setTried(false); setKnown(!known); }} />
+    <Button kind="plain" title={known ? "I don't know my odometer" : 'I know my odometer'} onPress={() => { setRefused(0); setKnown(!known); }} />
   </Screen>;
-  return <Screen key="history" header={header} footer={<><Button title={filled.length ? `Save vehicle and ${filled.length} ${filled.length === 1 ? 'date' : 'dates'}` : 'Save vehicle'} disabled={!filled.length && !bad.length} busy={saving} onPress={() => save(true)} /><Button kind="secondary" title="Skip for now" disabled={saving} onPress={() => save(false)} /></>}>
+  return <Screen key="history" refused={refused} header={header} footer={<><Button title={filled.length ? `Save vehicle and ${filled.length} ${filled.length === 1 ? 'date' : 'dates'}` : 'Save vehicle'} disabled={!filled.length && !bad.length} busy={saving} onPress={() => save(true)} /><Button kind="secondary" title="Skip for now" disabled={saving} onPress={() => save(false)} /></>}>
     <View style={{ gap: space.sm }}>{count}<T>When was each part last serviced? Fill in what you know. Anything you leave out shows as No record.</T></View>
     <Card flush>{parts.map((p, i) => { const date = entries[p.key] ?? null, open = openPart === p.key;
       return <View key={p.key}>
