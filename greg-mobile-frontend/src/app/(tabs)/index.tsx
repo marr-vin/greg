@@ -1,15 +1,17 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { DateField } from '@/components/DateField';
 import { FuelUse, readSpend, spendError, type Spend } from '@/components/FuelUse';
 import { PART_ICON } from '@/components/icons';
 import { DriveIn, RoadScene } from '@/components/RoadScene';
 import { Rolling } from '@/components/Rolling';
+import { ReminderNote } from '@/components/ReminderNote';
 import { Confirm, Sheet } from '@/components/Sheet';
 import { StatusBadge, useStatusLook } from '@/components/StatusBadge';
-import { Banner, Button, Card, CheckRow, Empty, Field, Icon, IconButton, IconTile, Loading, Row, Screen, T, TabHeader, type IconName } from '@/components/ui';
+import { TimeField } from '@/components/TimeField';
+import { Banner, Button, Card, CheckRow, Choice, Empty, Field, Icon, IconButton, IconTile, Loading, Row, Screen, T, TabHeader, type IconName } from '@/components/ui';
 import { needsAttention, nextByDistance, patchVehicle, removeVehicle, setOdometer, vehicleName, type Task, type Vehicle } from '@/lib/data';
 import { cleanLine } from '@/lib/clean';
 import { formatDate, type ISODate } from '@/lib/dates';
@@ -19,6 +21,8 @@ import { useFuelPrices } from '@/lib/fuelPrices';
 import { doneFeedback } from '@/lib/haptics';
 import { fillUpsNeeded, predictFuel } from '@/lib/fuel';
 import { countdown, tripName, tripNeeds, upcomingTrips } from '@/lib/trips';
+import { requestReminders, type ReminderAccess } from '@/lib/notifications';
+import { formatTime, nowMinutes, taskReminder, TASK_REMIND, TASK_TIME, type TaskReminder } from '@/lib/tasks';
 import { remainingText } from '@/lib/status';
 import { newOdometer, odometer, words } from '@/lib/validate';
 import { useAuth } from '@/state/AuthContext';
@@ -84,19 +88,27 @@ function VehiclesSheet({ onClose }: { onClose: () => void }) {
     </View>)}</Card>
   </Sheet>;
 }
-function TaskSheet({ vehicle, onClose }: { vehicle: Vehicle; onClose: () => void }) {
+const REMIND: { value: TaskReminder; label: string }[] = [{ value: 'day', label: 'On the day' }, { value: 'before', label: 'The day before' }, { value: 'none', label: 'No reminder' }];
+function TaskSheet({ vehicle, onClose, onAccess }: { vehicle: Vehicle; onClose: () => void; onAccess: (a: ReminderAccess | null) => void }) {
   const { update, today } = useGarage();
   const [title, setTitle] = useState('');
   const [due, setDue] = useState<ISODate | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const save = () => {
+  const [remind, setRemind] = useState<TaskReminder>(TASK_REMIND), [remindAt, setRemindAt] = useState(TASK_TIME);
+  const going = taskReminder({ due, done: false, remind, remindAt }, today, nowMinutes());
+  const save = async () => {
     const bad = words(title, 'Enter what needs doing'); if (bad) return setError(bad);
-    update((d) => ({ ...d, tasks: [...d.tasks, { id: newId(), vehicleId: vehicle.id, title: cleanLine(title), due, done: false }] }));
+    update((d) => ({ ...d, tasks: [...d.tasks, { id: newId(), vehicleId: vehicle.id, title: cleanLine(title), due, done: false, remind, remindAt }] }));
     onClose();
+    onAccess(going ? await requestReminders() : null);
   };
-  return <Sheet open title="Add a task" onClose={onClose} footer={<Button title="Save task" onPress={save} />}>
+  return <Sheet open title="Add a task" onClose={onClose} footer={<Button title="Save task" onPress={() => void save()} />}>
     <Field label="Task" placeholder="Renew insurance" value={title} maxLength={120} onChangeText={(t) => { setTitle(t); setError(null); }} error={error} />
     <DateField label="Due date (optional)" value={due} onChange={setDue} today={today} future />
+    {due ? <><Choice label="Remind me" options={REMIND} value={remind} onChange={setRemind} />
+      {remind === 'none' ? null : <><TimeField label="What time?" value={remindAt} onChange={setRemindAt} />
+        {going ? <T v="secondary">{`You'll get a notification on ${formatDate(going.date)} at ${formatTime(going.at)}.`}</T> : <Banner kind="warn" text="That time has already passed. Pick a later time, or another day." />}</>}</>
+      : <T v="secondary">Add a due date to get a reminder.</T>}
   </Sheet>;
 }
 
@@ -129,12 +141,14 @@ export default function Garage() {
   const { phase, data, vehicle, states, today, damaged, saveFailed, update, setPrefs, retry } = useGarage(), auth = useAuth();
   const { colors } = useTheme();
   const [sheet, setSheet] = useState<'odometer' | 'vehicles' | 'task' | null>(null);
+  const [access, setAccess] = useState<ReminderAccess | null>(null);
   const close = () => setSheet(null);
   const look = useStatusLook();
   const first = data.prefs.name.trim().split(/\s+/)[0];
   const header = <TabHeader title={first ? `Hello, ${first}` : 'Your garage'} right={<Avatar name={data.prefs.name} />} />;
   if (phase === 'loading') return <Screen tabs header={header}><Loading label="Loading your garage" /></Screen>;
   if (phase === 'ready' && !data.prefs.onboarded) return <Redirect href="/welcome" />;
+  if (phase === 'ready' && !data.prefs.askedReminders && Platform.OS !== 'web') return <Redirect href="/reminders" />;
   if (phase === 'error') return <Screen tabs header={header}><Empty icon="database-alert-outline" title="Your garage didn't load" body="Nothing has been deleted. Try reading it again." action="Try again" onAction={retry} /></Screen>;
   const banners = <>
     {damaged ? <Banner kind="warn" text="Your saved data could not be read, so GREG started fresh. A copy of the old data is still on this phone." /> : null}
@@ -148,6 +162,7 @@ export default function Garage() {
   const logs = data.fuelLogs.filter((l) => l.vehicleId === vehicle.id), trip = predictFuel(logs, 50), planned = upcomingTrips(data, vehicle.id, today)[0];
   const order = (t: Task) => (t.done ? '2' : t.due ? `0${t.due}` : '1');
   const tasks = data.tasks.filter((t) => t.vehicleId === vehicle.id).sort((a, b) => order(a).localeCompare(order(b)));
+  const reminderLine = (t: Task) => { const r = taskReminder(t, today, nowMinutes()); return r ? `\nReminder ${r.date === t.due ? 'that day' : 'the day before'} at ${formatTime(r.at)}` : ''; };
   const noRecords = states.every((s) => s.status === 'no_record');
   return <Screen tabs header={header}>
     {banners}
@@ -167,13 +182,14 @@ export default function Garage() {
     {auth.user?.guest && !data.prefs.emailLater ? <Card><T v="section">Keep your garage safe</T><T tone="textMuted">Add an email so you can get it back if you lose or change your phone. It&apos;s optional.</T>
       <Button kind="secondary" icon="email-outline" title="Add your email" onPress={() => router.push('/signup')} /><Button kind="plain" title="Not now" onPress={() => setPrefs({ emailLater: true })} /></Card> : null}
     <Card flush title="Your tasks" action={<Button kind="plain" title="Add" label="Add a task" onPress={() => setSheet('task')} style={{ minHeight: touch, paddingHorizontal: space.md, marginRight: -space.md }} />}>
-      {tasks.map((t, i) => <CheckRow key={t.id} first={i === 0} title={t.title} checked={t.done} detail={t.due ? `${!t.done && t.due < today ? 'Was due' : 'Due'} ${formatDate(t.due)}` : undefined}
+      {tasks.map((t, i) => <CheckRow key={t.id} first={i === 0} title={t.title} checked={t.done} detail={t.due ? `${!t.done && t.due < today ? 'Was due' : 'Due'} ${formatDate(t.due)}${reminderLine(t)}` : undefined}
         onPress={() => update((d) => ({ ...d, tasks: d.tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)) }))}
         right={<IconButton icon="close" label={`Delete ${t.title}`} color={colors.textMuted} onPress={() => update((d) => ({ ...d, tasks: d.tasks.filter((x) => x.id !== t.id) }))} />} />)}
       {!tasks.length ? <Row first title="No tasks yet" detail="Use tasks for things like insurance or roadworthy renewal" /> : null}
     </Card>
+    <ReminderNote access={access} what="task" />
     {sheet === 'odometer' ? <OdometerSheet vehicle={vehicle} onClose={close} /> : null}
     {sheet === 'vehicles' ? <VehiclesSheet onClose={close} /> : null}
-    {sheet === 'task' ? <TaskSheet vehicle={vehicle} onClose={close} /> : null}
+    {sheet === 'task' ? <TaskSheet vehicle={vehicle} onClose={close} onAccess={setAccess} /> : null}
   </Screen>;
 }

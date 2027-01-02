@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Platform, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RoadScene } from '@/components/RoadScene';
 import { Button, T } from '@/components/ui';
@@ -27,7 +27,7 @@ export default function Welcome() {
     run.start();
     return () => run.stop();
   }, [v, reduceMotion]);
-  const start = () => { setPrefs({ onboarded: true }); router.replace('/'); };
+  const start = () => { setPrefs({ onboarded: true }); router.replace(Platform.OS === 'web' ? '/' : '/reminders'); };
   const rise = (from: number, to: number) => ({ opacity: v.interpolate({ inputRange: [from, to], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateY: v.interpolate({ inputRange: [from, to], outputRange: [18, 0], extrapolate: 'clamp' }) }] });
   return <View style={{ flex: 1, backgroundColor: colors.canvas }}>
     <RoadScene height={Math.round(height * 0.48) + insets.top} shape="sedan" paint={paintHex('silver')} carWidth={Math.min(330, width * 0.7)} style={{ borderBottomLeftRadius: 40, borderBottomRightRadius: 40 }} />

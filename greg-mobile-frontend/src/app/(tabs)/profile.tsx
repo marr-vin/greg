@@ -46,7 +46,7 @@ export default function Profile() {
       <Row title="GREG Pro" right={<Icon name="chevron-right" />} onPress={() => router.push('/paywall')} />
     </Card>
     {leaveError ? <Banner kind="warn" text={leaveError} /> : null}
-    <View style={{ gap: space.md }}><Card flush><Row first left={<IconTile name="bell-outline" />} title="Service and task reminders" detail="Sent at 9:00 in the morning" right={<Toggle label="Service and task reminders" value={data.prefs.reminders} onChange={(v) => void setReminders(v)} />} /></Card>
+    <View style={{ gap: space.md }}><Card flush><Row first left={<IconTile name="bell-outline" />} title="Service reminders" detail="Sent at 9:00 in the morning. Tasks and trips have their own reminders" right={<Toggle label="Service reminders" value={data.prefs.reminders} onChange={(v) => void setReminders(v)} />} /></Card>
       {access === 'refused' ? <Banner kind="warn" text="Notifications are blocked for GREG. Allow them in your phone's settings, then turn this on again." action="Open settings" onAction={() => { Linking.openSettings().catch(() => {}); }} /> : null}
       {access === 'unsupported' ? <Banner text="This device can't show reminders. They work in the phone app." /> : null}
       {data.prefs.reminders && data.vehicles.some((v) => !v.usage) ? <Banner text="GREG can't see your mileage. Update the odometer often so distance reminders stay right." /> : null}

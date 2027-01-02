@@ -10,6 +10,8 @@ import { toggleSign } from '@/lib/alerts';
 import { addMonths, daysBetween } from '@/lib/dates';
 import { formatNumber, parseNumber } from '@/lib/format';
 import { averageUse, fillUpsNeeded, predictFuel } from '@/lib/fuel';
+import { formatTime } from '@/lib/tasks';
+import type { Task } from '@/lib/data';
 import { allReminders, planReminders } from '@/lib/reminders';
 import { countdown, planTripReminders, saveTrip, upcomingTrips, weekday, type Trip } from '@/lib/trips';
 import { evaluate, gaugeText, statusFromDays, statusFromKm, usedShare } from '@/lib/status';
@@ -142,14 +144,25 @@ describe('validation', () => {
   test('future service dates', () => { expect(check.pastDate('2026-12-26', TODAY)).toBeTruthy(); expect(check.pastDate(TODAY, TODAY)).toBeNull(); });
 });
 describe('reminders', () => {
-  test('plans the warning, the due day and tasks, and nags once for overdue parts', () => {
+  test('plans the warning and the due day, and nags once for overdue parts', () => {
     const d = garage({ services: [service('engine_oil', '2026-12-20', 84000), service('tires', '2020-01-01', 1000)], tasks: [{ id: 't', vehicleId: 'v1', title: 'Renew insurance', due: '2027-01-10', done: false }, { id: 'u', vehicleId: 'v1', title: 'Done', due: '2027-01-11', done: true }] });
     expect(planReminders(d, TODAY)).toEqual([
-      { date: '2026-12-26', title: 'Toyota Corolla 2020 needs attention', body: 'Tyres' }, { date: '2027-01-10', title: 'Renew insurance', body: 'Toyota Corolla 2020: due today.' },
+      { date: '2026-12-26', title: 'Toyota Corolla 2020 needs attention', body: 'Tyres' }, 
       { date: '2027-06-14', title: 'Engine oil is due soon', body: 'Toyota Corolla 2020: due in 6 days.' }, { date: '2027-06-20', title: 'Engine oil is due today', body: 'Toyota Corolla 2020' },
     ]);
   });
-  test('stays under the iOS limit', () => { expect(planReminders(garage({ tasks: Array.from({ length: 90 }, (_, i) => ({ id: `${i}`, vehicleId: 'v1', title: 'x', due: '2027-02-01', done: false })) }), TODAY)).toHaveLength(50); });
+  const task = (over: Partial<Task> = {}): Task => ({ id: 't', vehicleId: 'v1', title: 'Renew insurance', due: '2027-01-10', done: false, ...over });
+  test('tasks go out on their own, at the time chosen, even with service reminders off', () => {
+    const plan = (t: Task, today = '2027-01-01', h = 8, m = 0) => allReminders(garage({ tasks: [t] }), today, h, m);
+    expect(plan(task())).toEqual([{ date: '2027-01-10', hour: 9, minute: 0, title: 'Renew insurance', body: 'Toyota Corolla 2020: due today.' }]);
+    expect(plan(task({ remind: 'before', remindAt: 1095 }))).toEqual([{ date: '2027-01-09', hour: 18, minute: 15, title: 'Renew insurance', body: 'Toyota Corolla 2020: due tomorrow.' }]);
+    for (const t of [task({ done: true }), task({ due: null }), task({ remind: 'none' }), task({ vehicleId: 'gone' })]) expect(plan(t)).toEqual([]);
+    // Due today still counts until its minute, and never after.
+    expect([[8, 59], [9, 0]].map(([h, m]) => plan(task(), '2027-01-10', h, m).length)).toEqual([1, 0]);
+    expect(plan(task({ remind: 'before' }), '2027-01-10')).toEqual([]); expect(plan(task({ remindAt: 5000, remind: 'x' as never }))).toMatchObject([{ hour: 9, minute: 0 }]);
+  });
+  test('times read the way people say them', () => { expect([0, 540, 720, 1095, 1439].map(formatTime)).toEqual(['12:00 am', '9:00 am', '12:00 pm', '6:15 pm', '11:59 pm']); });
+  test('stays under the iOS limit', () => { expect(allReminders(garage({ tasks: Array.from({ length: 90 }, (_, i) => task({ id: `${i}` })) }), TODAY, 1)).toHaveLength(50); });
 });
 describe('trips', () => {
   const trip = (over: Partial<Trip> = {}): Trip => ({ id: 't', vehicleId: 'v1', date: '2027-01-10', place: 'Kumasi', distance: 250, remind: 'day', ...over });
@@ -165,7 +178,7 @@ describe('trips', () => {
   });
   test('works with service reminders off, and is not pushed out by them', () => {
     const tasks = Array.from({ length: 90 }, (_, i) => ({ id: `${i}`, vehicleId: 'v1', title: 'x', due: '2027-01-05', done: false })), d = garage({ tasks, trips: [trip()] });
-    expect(allReminders(d, '2027-01-01', 1)).toHaveLength(1);
+    expect(allReminders({ ...d, tasks: [] }, '2027-01-01', 1)).toHaveLength(1);
     const on = allReminders({ ...d, prefs: { ...d.prefs, reminders: true } }, '2027-01-01', 1);
     expect(on).toHaveLength(50); expect(on.at(-1)!.title).toBe('Trip to Kumasi is today');
   });

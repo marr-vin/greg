@@ -20,7 +20,7 @@ class Phone {
 }
 const full = (): AppData => {
   let d = garage({ vehicles: [car({ intervals: { engine_oil: { months: 3, km: 4000 } }, paint: 'blue', shape: 'suv', restored: ['spark_plugs'] })], ticks: { a: true, b: false },
-    tasks: [{ id: 't1', vehicleId: 'v1', title: 'Insurance', due: '2027-02-01', done: false }], trips: [{ id: 'p1', vehicleId: 'v1', date: '2027-03-01', place: 'Kumasi', distance: 250.5, remind: 'day' }],
+    tasks: [{ id: 't1', vehicleId: 'v1', title: 'Insurance', due: '2027-02-01', done: false, remind: 'before', remindAt: 1085 }], trips: [{ id: 'p1', vehicleId: 'v1', date: '2027-03-01', place: 'Kumasi', distance: 250.5, remind: 'day' }],
     fuelLogs: [{ id: 'f1', vehicleId: 'v1', date: '2026-12-01', distance: 312.4, litres: 25, notes: 'Shell' }], conditions: { v1: { engine_oil: { value: '2', date: '2026-12-30' } } } });
   d = addService(d, service('battery', '2026-01-01', 1000)); d = toggleSign(d, 'v1', 'brake_pads', 'grind', '2026-12-30');
   return { ...d, prefs: { ...d.prefs, name: 'Ama' } };
@@ -60,4 +60,9 @@ test('moving to another account gives every row a new id, so nothing clashes', (
 test('a value the database would refuse is trimmed, not sent', () => {
   const d = full(); d.fuelLogs[0].distance = 0.001; d.tasks[0].title = 'x'.repeat(500); d.trips[0].distance = 1e12; const s = toSnapshot(d); expect(Object.values(s.tables.trips)[0].distance_km).toBeLessThan(1e8);
   expect(Object.values(s.tables.fuel_records)[0].distance_km).toBe(0.01); expect(String(Object.values(s.tables.tasks)[0].title)).toHaveLength(200);
+});
+test('a task remembered from before reminders existed does not look edited', () => {
+  const d = garage({ tasks: [{ id: 't1', vehicleId: 'v1', title: 'Insurance', due: '2027-02-01', done: false }] }), now = toSnapshot(d), base = JSON.parse(JSON.stringify(now)) as typeof now, gone = JSON.parse(JSON.stringify(now)) as typeof now;
+  delete base.tables.tasks.t1.remind; delete base.tables.tasks.t1.remind_at; gone.tables.tasks = {};
+  expect(merge(base, now, gone).tables.tasks).toEqual({});
 });

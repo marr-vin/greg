@@ -6,7 +6,7 @@ const COLUMNS: Record<TableName, string> = {
   vehicles: 'id,year,make,model,engine,fuel_type,transmission,nickname,odometer,app_settings',
   maintenance_history: 'id,vehicle_id,component,service_date,odometer_at_service,notes',
   fuel_records: 'id,vehicle_id,filled_on,distance_km,fuel_litres,notes',
-  tasks: 'id,vehicle_id,title,due_date,completed',
+  tasks: 'id,vehicle_id,title,due_date,completed,remind,remind_at',
   trips: 'id,vehicle_id,trip_date,place,distance_km,remind',
   part_reports: 'vehicle_id,component,picture,picture_date,signs,signs_date',
 };

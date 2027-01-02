@@ -17,7 +17,7 @@ const newVehicle = (service, extra = {}, history) => service.createVehicle({ mak
 const vital = async (service, id, key) => (await service.getVitals(id)).vitals.find((v) => v.component === key);
 const file = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const dump = () => psql(db, `select json_build_array((select json_agg(v order by component) from (select id, user_id, vehicle_id, component, last_checked_odometer, last_checked_date, extra_data from public.vehicle_vitals where vehicle_id = '${OLD}' and last_checked_date is not null) v),
-  (select json_agg(t) from public.tasks t), (select json_agg(to_jsonb(v) - 'app_settings') from public.vehicles v), (select json_agg(to_jsonb(p) - 'checklist' - 'greg_id' order by id) from public.profiles p))`);
+  (select json_agg(to_jsonb(t) - 'remind' - 'remind_at') from public.tasks t), (select json_agg(to_jsonb(v) - 'app_settings') from public.vehicles v), (select json_agg(to_jsonb(p) - 'checklist' - 'greg_id' order by id) from public.profiles p))`);
 let beforeUpgrade;
 
 before(() => {
@@ -208,6 +208,9 @@ test('the database refuses oversized text, and new tables start closed', options
   for (const column of ['make', 'model', 'trim', 'engine', 'nickname', 'plate', 'image_url']) assert.throws(() => alice(`update public.vehicles set "${column}" = repeat('x', 5000)`), /check constraint/, column);
   for (const column of ['notes', 'component', 'service_provider', 'receipt_url']) assert.throws(() => alice(`update public.maintenance_history set ${column} = repeat('x', 5000)`), /check constraint/, column);
   assert.throws(() => alice(`insert into public.tasks (vehicle_id, title) values ('${OLD}', 'x' || repeat(' ', 5000))`), /check constraint/);
+  assert.equal(alice(`insert into public.tasks (vehicle_id, title) values ('${OLD}', 'Reminder defaults')`) ?? '', '');
+  assert.equal(psql(db, "select remind || ' ' || remind_at from public.tasks where title = 'Reminder defaults'"), 'day 540', 'an older app that sends no reminder');
+  for (const bad of ["remind = 'hourly'", 'remind_at = -1', 'remind_at = 1440']) assert.throws(() => alice(`update public.tasks set ${bad}`), /check constraint/, bad);
   assert.throws(() => alice(`update public.part_reports set signs = array[(select string_agg(md5(i::text), '') from generate_series(1, 500) i)]`), /check constraint/);
   psql(db, 'create table public.later (id int); create function public.later_fn() returns int language sql as $$ select 1 $$');
   assert.throws(() => alice('select * from public.later'), /permission denied/);

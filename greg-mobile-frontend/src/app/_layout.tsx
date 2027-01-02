@@ -24,10 +24,10 @@ function Reminders() {
   useEffect(() => {
     if (phase !== 'ready') return;
     // Skipped until reminders are in use. After that it also runs to clear the last one.
-    const wanted = data.prefs.reminders || data.trips.length > 0;
+    const wanted = data.prefs.reminders || data.trips.length > 0 || data.tasks.some((t) => t.due);
     if (!wanted && !used.current) return;
     used.current = wanted;
-    const timer = setTimeout(() => { void syncReminders(allReminders(data, today)); }, 800);
+    const timer = setTimeout(() => { void syncReminders(allReminders(data, today)); }, 250);
     return () => clearTimeout(timer);
   }, [phase, data, today]);
   return null;

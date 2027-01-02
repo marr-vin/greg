@@ -2,6 +2,7 @@ import { safeText } from './clean';
 import type { AppData, Condition, Habits, Vehicle } from './data';
 import type { Noticed } from './alerts';
 import type { FuelType, Interval, Transmission } from '@/data/components';
+import { readRemind, readTime, TASK_REMIND, TASK_TIME } from './tasks';
 import type { Trip } from './trips';
 import { readUsage } from './usage';
 
@@ -49,7 +50,7 @@ export function toSnapshot(d: AppData): Snapshot {
     app_settings: { habits: v.habits, restored: v.restored, intervals: v.intervals, paint: v.paint, shape: v.shape, usage: v.usage } });
   for (const s of d.services) put('maintenance_history', { id: s.id, vehicle_id: s.vehicleId, component: s.part, service_date: s.date, odometer_at_service: s.odometer === null ? null : Math.round(s.odometer), notes: safeText(s.notes, 1000) || null });
   for (const f of d.fuelLogs) put('fuel_records', { id: f.id, vehicle_id: f.vehicleId, filled_on: f.date, distance_km: inRange(f.distance), fuel_litres: inRange(f.litres), notes: safeText(f.notes, 1000) });
-  for (const k of d.tasks) put('tasks', { id: k.id, vehicle_id: k.vehicleId, title: safeText(k.title, 200).trim() || 'Task', due_date: k.due, completed: k.done });
+  for (const k of d.tasks) put('tasks', { id: k.id, vehicle_id: k.vehicleId, title: safeText(k.title, 200).trim() || 'Task', due_date: k.due, completed: k.done, remind: readRemind(k.remind), remind_at: readTime(k.remindAt) });
   for (const p of d.trips) put('trips', { id: p.id, vehicle_id: p.vehicleId, trip_date: p.date, place: safeText(p.place, 100), distance_km: p.distance === null ? null : inRange(p.distance), remind: p.remind });
   for (const v of d.vehicles) for (const part of new Set([...Object.keys(d.conditions[v.id] ?? {}), ...Object.keys(d.signs[v.id] ?? {})])) {
     const c = d.conditions[v.id]?.[part], s = d.signs[v.id]?.[part];
@@ -76,7 +77,7 @@ export function fromSnapshot(s: Snapshot, local: AppData): AppData {
   return { ...local, vehicles, conditions, signs, activeId: vehicles.some((v) => v.id === local.activeId) ? local.activeId : (vehicles[0]?.id ?? null),
     services: rows('maintenance_history').map((r) => ({ id: str(r.id), vehicleId: str(r.vehicle_id), part: str(r.component), date: str(r.service_date), odometer: num(r.odometer_at_service), notes: str(r.notes) })),
     fuelLogs: rows('fuel_records').map((r) => ({ id: str(r.id), vehicleId: str(r.vehicle_id), date: str(r.filled_on), distance: Number(r.distance_km), litres: Number(r.fuel_litres), notes: str(r.notes) })),
-    tasks: rows('tasks').map((r) => ({ id: str(r.id), vehicleId: str(r.vehicle_id), title: str(r.title), due: (r.due_date as string | null) ?? null, done: !!r.completed })),
+    tasks: rows('tasks').map((r) => ({ id: str(r.id), vehicleId: str(r.vehicle_id), title: str(r.title), due: (r.due_date as string | null) ?? null, done: !!r.completed, remind: readRemind(r.remind), remindAt: readTime(r.remind_at) })),
     trips: rows('trips').map((r) => ({ id: str(r.id), vehicleId: str(r.vehicle_id), date: str(r.trip_date), place: str(r.place), distance: num(r.distance_km), remind: r.remind as Trip['remind'] })),
     ticks: s.profile.checklist, prefs: { ...local.prefs, name: s.profile.display_name } };
 }
@@ -93,7 +94,9 @@ function mergeTable(base: Record<string, Row> | null, local: Record<string, Row>
 }
 export function merge(base: Snapshot | null, local: Snapshot, remote: Snapshot): Snapshot {
   const tables = emptyTables();
-  for (const t of TABLES) tables[t] = mergeTable(base?.tables[t] ?? null, local.tables[t], remote.tables[t]);
+  // Rows remembered from before tasks had reminders get the same defaults as the database, so they don't look edited.
+  const was = (t: TableName) => { const b = base?.tables[t] ?? null; return b && t === 'tasks' ? Object.fromEntries(Object.entries(b).map(([k, r]) => [k, { remind: TASK_REMIND, remind_at: TASK_TIME, ...r }])) : b; };
+  for (const t of TABLES) tables[t] = mergeTable(was(t), local.tables[t], remote.tables[t]);
   for (const t of TABLES) if (t !== 'vehicles') for (const [k, r] of Object.entries(tables[t])) if (!tables.vehicles[String(r.vehicle_id)]) delete tables[t][k];
   const l = local.profile, r = remote.profile, b = base?.profile;
   return { tables, profile: {

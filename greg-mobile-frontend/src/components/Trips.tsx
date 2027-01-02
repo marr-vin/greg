@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import type { Vehicle } from '@/lib/data';
 import { cleanLine } from '@/lib/clean';
 import { formatDate, type ISODate } from '@/lib/dates';
@@ -12,6 +12,7 @@ import { useGarage } from '@/state/GarageStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { DateField } from './DateField';
+import { ReminderNote } from './ReminderNote';
 import { Sheet } from './Sheet';
 import { Banner, Button, Card, Choice, Field, IconButton, IconTile, Row, T } from './ui';
 
@@ -54,7 +55,6 @@ export function TripList({ vehicle, access, onEdit }: { vehicle: Vehicle; access
         detail={[`${countdown(t.date, today)}, ${weekday(t.date)} ${formatDate(t.date)}`, tripNeeds(data, t)].filter(Boolean).join('\n')} onPress={() => onEdit(t)}
         right={<IconButton icon="close" label={`Delete ${tripName(t)}, ${formatDate(t.date)}`} color={colors.textMuted} onPress={() => update((d) => ({ ...d, trips: d.trips.filter((x) => x.id !== t.id) }))} style={{ marginRight: -space.md }} />} />)}
     </Card>
-    {access === 'refused' ? <Banner kind="warn" text="Your trip is saved, but notifications are blocked for GREG. Allow them in your phone's settings to get the reminder." action="Open settings" onAction={() => { Linking.openSettings().catch(() => {}); }} /> : null}
-    {access === 'unsupported' ? <Banner text="Your trip is saved. This device can't show reminders, but the phone app can." /> : null}
+    <ReminderNote access={access} what="trip" />
   </>;
 }

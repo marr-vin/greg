@@ -26,8 +26,26 @@ afterEach(async () => { await cleanup(); });
 test('first run: welcome, then an empty garage', async () => {
   await open('/');
   expect(screen.getByLabelText('Car care, made simple')).toBeTruthy();
-  await press('Get started');
-  await settle(); expect(screen.getByText('Add your vehicle')).toBeTruthy();
+  jest.mocked(Notifications.getPermissionsAsync).mockResolvedValueOnce({ granted: false, canAskAgain: true } as never);
+  await press('Get started'); await settle(); expect(screen.getByText('Let GREG remind you')).toBeTruthy(); expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  await press('Continue'); await settle(); expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1); expect(screen.getByText('Add your vehicle')).toBeTruthy();
+  await settle(); expect((await saved()).prefs).toMatchObject({ onboarded: true, askedReminders: true, reminders: true });
+});
+test('people who already have GREG get the notification step once, and saying no still opens the app', async () => {
+  jest.mocked(Notifications.getPermissionsAsync).mockResolvedValueOnce({ granted: false, canAskAgain: true } as never); jest.mocked(Notifications.requestPermissionsAsync).mockResolvedValueOnce({ granted: false } as never);
+  const g = garage(); await open('/', { ...g, prefs: { ...g.prefs, askedReminders: undefined } }); await settle(); await press('Continue'); await settle();
+  expect(screen.getByText('Your tasks')).toBeTruthy(); await settle(); expect((await saved()).prefs).toMatchObject({ askedReminders: true, reminders: false });
+});
+test('a task can carry a reminder at any time, and says so when the phone blocks it', async () => {
+  const sent = jest.mocked(Notifications.scheduleNotificationAsync), day = addDays(todayISO(), 7); sent.mockClear();
+  await open('/', garage()); await press('Add a task'); expect(screen.getByText('Add a due date to get a reminder.')).toBeTruthy();
+  await type('Task', 'Renew insurance'); await press(/^Due date/); await press('In a week'); await press('The day before'); await press(/^What time/); await press('6:00 pm'); await press(/^What time/); await press('Later by 5 minutes');
+  expect(screen.getByText(/You'll get a notification on .* at 6:05 pm/)).toBeTruthy(); await press('Save task'); await settle(1500);
+  expect((await saved()).tasks).toMatchObject([{ due: day, remind: 'before', remindAt: 1085 }]); expect((await saved()).prefs.reminders).toBe(false);
+  const at = (sent.mock.calls.at(-1)![0].trigger as { date: Date }).date; expect([at.getHours(), at.getMinutes(), daysBetween(todayISO(at), day)]).toEqual([18, 5, 1]); expect(screen.getByText(/Reminder the day before at 6:05 pm/)).toBeTruthy();
+  sent.mockClear(); await fireEvent.press(screen.getByLabelText(/^Renew insurance/)); await settle(1500); expect(sent).not.toHaveBeenCalled();
+  jest.mocked(Notifications.requestPermissionsAsync).mockResolvedValueOnce({ granted: false } as never);
+  await press('Add a task'); await type('Task', 'Roadworthy'); await press(/^Due date/); await press('In a week'); await press('Save task'); await settle(); expect(screen.getByText(/Your task is saved, but notifications are blocked/)).toBeTruthy();
 });
 test('adding a vehicle and skipping history leaves No record, not Good', async () => {
   await open('/vehicle/new', garage({ vehicles: [], activeId: null }));
@@ -172,9 +190,9 @@ test('VIN: a failed lookup offers manual entry and never "Use this vehicle"', as
 });
 test('reminders: turning them on schedules, off clears', async () => {
   await open('/profile', garage({ services: [service('engine_oil', todayISO(), 84000)] }));
-  await fireEvent(screen.getByLabelText('Service and task reminders'), 'valueChange', true);
+  await fireEvent(screen.getByLabelText('Service reminders'), 'valueChange', true);
   await settle(1500); expect(Notifications.scheduleNotificationAsync).toHaveBeenCalled();
-  await fireEvent(screen.getByLabelText('Service and task reminders'), 'valueChange', false);
+  await fireEvent(screen.getByLabelText('Service reminders'), 'valueChange', false);
   await settle(); expect((await saved()).prefs.reminders).toBe(false);
 });
 test('damaged data starts fresh and keeps a copy', async () => {

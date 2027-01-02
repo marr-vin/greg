@@ -1,5 +1,6 @@
 import { PARTS, PART_BY_KEY, type FuelType, type Interval, type PartDefinition, type Transmission } from '@/data/components';
 import { type Paint, type Shape } from './looks';
+import type { TaskReminder } from './tasks';
 import type { ISODate } from './dates';
 import type { FuelLog } from './fuel';
 import type { Trip } from './trips';
@@ -23,8 +24,9 @@ export type Vehicle = {
 };
 export type ServiceRecord = { id: string; vehicleId: string; part: string; date: ISODate; odometer: number | null; notes: string };
 export type Condition = { value: string; date: ISODate };
-export type Task = { id: string; vehicleId: string; title: string; due: ISODate | null; done: boolean };
-export type Prefs = { theme: 'system' | 'light' | 'dark'; reminders: boolean; name: string; onboarded: boolean; /** They chose "Not now" when asked to add an email. */ emailLater?: boolean };
+export type Task = { id: string; vehicleId: string; title: string; due: ISODate | null; done: boolean;
+  /** Missing on tasks saved by older versions, which means on the day at 9:00. `remindAt` is minutes after midnight. */ remind?: TaskReminder; remindAt?: number };
+export type Prefs = { theme: 'system' | 'light' | 'dark'; reminders: boolean; name: string; onboarded: boolean; /** They chose "Not now" when asked to add an email. */ emailLater?: boolean; /** The notification step at the end of onboarding is done. */ askedReminders?: boolean };
 export type AppData = {
   version: 1; vehicles: Vehicle[]; activeId: string | null; services: ServiceRecord[];
   conditions: Record<string, Record<string, Condition>>; signs: Record<string, Record<string, Noticed>>; fuelLogs: FuelLog[]; tasks: Task[]; trips: Trip[];

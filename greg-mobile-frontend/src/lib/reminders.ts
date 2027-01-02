@@ -1,8 +1,9 @@
 import { addDays, type ISODate } from './dates';
 import { partStates, vehicleName, type AppData } from './data';
+import { planTaskReminders } from './tasks';
 import { planTripReminders } from './trips';
 /** Sent at 9:00 unless `hour` says otherwise. */
-export type Reminder = { date: ISODate; title: string; body: string; hour?: number };
+export type Reminder = { date: ISODate; title: string; body: string; hour?: number; minute?: number };
 /** iOS keeps at most 64 scheduled notifications per app. */
 export const MAX_REMINDERS = 50;
 
@@ -28,13 +29,13 @@ export function planReminders(d: AppData, today: ISODate): Reminder[] {
       if (due > today) out.push({ date: due, title: `${s.part.label} is due today`, body: name });
     }
     if (now.length) out.push({ date: tomorrow, title: `${name} needs attention`, body: now.slice(0, 3).join(', ') + (now.length > 3 ? ` and ${now.length - 3} more` : '') });
-    for (const t of d.tasks) if (t.vehicleId === v.id && !t.done && t.due && t.due > today) out.push({ date: t.due, title: t.title, body: `${name}: due today.` });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, MAX_REMINDERS);
 }
-/** Trips have their own reminder choice, so they go out even when service reminders are off, and are never cut. */
-export function allReminders(d: AppData, today: ISODate, hour = new Date().getHours()): Reminder[] {
+/** Trips and tasks have their own reminder choice, so they go out even when service reminders are off, and come before them when there are too many. */
+export function allReminders(d: AppData, today: ISODate, hour = new Date().getHours(), minute = new Date().getMinutes()): Reminder[] {
   const trips = planTripReminders(d, today, hour).sort((a, b) => a.date.localeCompare(b.date)).slice(0, MAX_REMINDERS);
-  const rest = d.prefs.reminders ? planReminders(d, today).slice(0, MAX_REMINDERS - trips.length) : [];
-  return [...trips, ...rest].sort((a, b) => a.date.localeCompare(b.date));
+  const own = [...trips, ...planTaskReminders(d, today, hour * 60 + minute).sort((a, b) => a.date.localeCompare(b.date))].slice(0, MAX_REMINDERS);
+  const rest = d.prefs.reminders ? planReminders(d, today).slice(0, MAX_REMINDERS - own.length) : [];
+  return [...own, ...rest].sort((a, b) => a.date.localeCompare(b.date));
 }
