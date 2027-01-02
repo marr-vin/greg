@@ -3,7 +3,7 @@ import { partStates, vehicleName, type AppData } from './data';
 import { planTaskReminders } from './tasks';
 import { planTripReminders } from './trips';
 /** Sent at 9:00 unless `hour` says otherwise. */
-export type Reminder = { date: ISODate; title: string; body: string; hour?: number; minute?: number };
+export type Reminder = { date: ISODate; title: string; body: string; hour?: number; minute?: number; /** The page to open when it is tapped. */ go?: string };
 /** iOS keeps at most 64 scheduled notifications per app. */
 export const MAX_REMINDERS = 50;
 
@@ -35,7 +35,7 @@ export function planReminders(d: AppData, today: ISODate): Reminder[] {
 /** Trips and tasks have their own reminder choice, so they go out even when service reminders are off, and come before them when there are too many. */
 export function allReminders(d: AppData, today: ISODate, hour = new Date().getHours(), minute = new Date().getMinutes()): Reminder[] {
   const trips = planTripReminders(d, today, hour).sort((a, b) => a.date.localeCompare(b.date)).slice(0, MAX_REMINDERS);
-  const own = [...trips, ...planTaskReminders(d, today, hour * 60 + minute).sort((a, b) => a.date.localeCompare(b.date))].slice(0, MAX_REMINDERS);
+  const own = [...trips.map((r) => ({ ...r, go: '/fuel' })), ...planTaskReminders(d, today, hour * 60 + minute).map((r) => ({ ...r, go: '/' })).sort((a, b) => a.date.localeCompare(b.date))].slice(0, MAX_REMINDERS);
   const rest = d.prefs.reminders ? planReminders(d, today).slice(0, MAX_REMINDERS - own.length) : [];
-  return [...own, ...rest].sort((a, b) => a.date.localeCompare(b.date));
+  return [...own, ...rest.map((r) => ({ ...r, go: '/vitals' }))].sort((a, b) => a.date.localeCompare(b.date));
 }

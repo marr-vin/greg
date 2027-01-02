@@ -21,7 +21,7 @@ type Auth = {
 };
 const OFF: Result = { error: 'Accounts are not connected in this build.' };
 export function friendlyError(message: string): string {
-  if (/network|fetch|timeout/i.test(message)) return "Can't reach the server. Check your connection and try again.";
+  if (/network|fetch|timeout|abort/i.test(message)) return "Can't reach the server. Check your connection and try again.";
   if (/invalid login/i.test(message)) return 'That email and password do not match.';
   if (/already (been )?registered|email_exists/i.test(message)) return 'That email already has an account. Log in instead.';
   if (/expired|invalid.*(token|otp)|(token|otp).*invalid/i.test(message)) return 'That code is wrong or has expired. Send a new one.';

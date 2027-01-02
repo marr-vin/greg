@@ -29,6 +29,7 @@ import { useAuth } from '@/state/AuthContext';
 import { useGarage } from '@/state/GarageStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, touch } from '@/theme/tokens';
+import { push } from '@/lib/nav';
 
 function Avatar({ name }: { name: string }) {
   const { colors } = useTheme();
@@ -78,36 +79,37 @@ function VehiclesSheet({ onClose }: { onClose: () => void }) {
   const [removing, setRemoving] = useState<Vehicle | null>(null);
   if (removing) return <Confirm open title={`Delete ${vehicleName(removing)}?`} body="Its service history, fuel logs and tasks will be deleted too. This can't be undone." action="Delete vehicle"
     onConfirm={() => { update((d) => removeVehicle(d, removing.id)); onClose(); }} onClose={() => setRemoving(null)} />;
-  return <Sheet open title="Your vehicles" onClose={onClose} footer={<Button title="Add a vehicle" icon="plus" onPress={() => { onClose(); router.push('/vehicle/new'); }} />}>
+  return <Sheet open title="Your vehicles" onClose={onClose} footer={<Button title="Add a vehicle" icon="plus" onPress={() => { onClose(); push('/vehicle/new'); }} />}>
     <Card flush>{data.vehicles.map((v, i) => <View key={v.id} style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: i ? 1 : 0, borderColor: colors.border }}>
       <View style={{ flex: 1 }}><Row first role="radio" state={{ checked: v.id === data.activeId }} title={vehicleName(v)} detail={`${v.nickname ? `${v.make} ${v.model} ${v.year}, ` : ''}${km(v.odometer)}`}
         left={<Icon name={v.id === data.activeId ? 'radiobox-marked' : 'radiobox-blank'} color={v.id === data.activeId ? colors.primary : colors.control} />}
         onPress={() => { update((d) => ({ ...d, activeId: v.id })); onClose(); }} /></View>
-      <IconButton icon="pencil-outline" label={`Edit ${vehicleName(v)}`} onPress={() => { onClose(); router.push({ pathname: '/vehicle/[id]', params: { id: v.id } }); }} />
+      <IconButton icon="pencil-outline" label={`Edit ${vehicleName(v)}`} onPress={() => { onClose(); push({ pathname: '/vehicle/[id]', params: { id: v.id } }); }} />
       <IconButton icon="trash-can-outline" label={`Delete ${vehicleName(v)}`} onPress={() => setRemoving(v)} />
     </View>)}</Card>
   </Sheet>;
 }
 const REMIND: { value: TaskReminder; label: string }[] = [{ value: 'day', label: 'On the day' }, { value: 'before', label: 'The day before' }, { value: 'none', label: 'No reminder' }];
-function TaskSheet({ vehicle, onClose, onAccess }: { vehicle: Vehicle; onClose: () => void; onAccess: (a: ReminderAccess | null) => void }) {
+function TaskSheet({ vehicle, task, onClose, onAccess, onDelete }: { vehicle: Vehicle; task?: Task; onDelete?: () => void; onClose: () => void; onAccess: (a: ReminderAccess | null) => void }) {
   const { update, today } = useGarage();
-  const [title, setTitle] = useState('');
-  const [due, setDue] = useState<ISODate | null>(null);
+  const [title, setTitle] = useState(task?.title ?? '');
+  const [due, setDue] = useState<ISODate | null>(task?.due ?? null);
   const [error, setError] = useState<string | null>(null);
-  const [remind, setRemind] = useState<TaskReminder>(TASK_REMIND), [remindAt, setRemindAt] = useState(TASK_TIME);
-  const going = taskReminder({ due, done: false, remind, remindAt }, today, nowMinutes());
+  const [remind, setRemind] = useState<TaskReminder>(task?.remind ?? TASK_REMIND), [remindAt, setRemindAt] = useState(task?.remindAt ?? TASK_TIME);
+  const going = taskReminder({ due, done: !!task?.done, remind, remindAt }, today, nowMinutes());
   const save = async () => {
     const bad = words(title, 'Enter what needs doing'); if (bad) return setError(bad);
-    update((d) => ({ ...d, tasks: [...d.tasks, { id: newId(), vehicleId: vehicle.id, title: cleanLine(title), due, done: false, remind, remindAt }] }));
+    const next: Task = { id: task?.id ?? newId(), vehicleId: vehicle.id, title: cleanLine(title), due, done: !!task?.done, remind, remindAt };
+    update((d) => ({ ...d, tasks: task ? d.tasks.map((t) => (t.id === task.id ? next : t)) : [...d.tasks, next] }));
     onClose();
     onAccess(going ? await requestReminders() : null);
   };
-  return <Sheet open title="Add a task" onClose={onClose} footer={<Button title="Save task" onPress={() => void save()} />}>
+  return <Sheet open title={task ? 'Edit task' : 'Add a task'} onClose={onClose} footer={<><Button title="Save task" onPress={() => void save()} />{onDelete ? <Button kind="plain" title="Delete task" onPress={onDelete} /> : null}</>}>
     <Field label="Task" placeholder="Renew insurance" value={title} maxLength={120} onChangeText={(t) => { setTitle(t); setError(null); }} error={error} />
     <DateField label="Due date (optional)" value={due} onChange={setDue} today={today} future />
     {due ? <><Choice label="Remind me" options={REMIND} value={remind} onChange={setRemind} />
       {remind === 'none' ? null : <><TimeField label="What time?" value={remindAt} onChange={setRemindAt} />
-        {going ? <T v="secondary">{`You'll get a notification on ${formatDate(going.date)} at ${formatTime(going.at)}.`}</T> : <Banner kind="warn" text="That time has already passed. Pick a later time, or another day." />}</>}</>
+        {task?.done ? <T v="secondary">This task is ticked off, so it won&apos;t remind you.</T> : going ? <T v="secondary">{`You'll get a notification on ${formatDate(going.date)} at ${formatTime(going.at)}.`}</T> : <Banner kind="warn" text="That time has already passed. Pick a later time, or another day." />}</>}</>
       : <T v="secondary">Add a due date to get a reminder.</T>}
   </Sheet>;
 }
@@ -141,6 +143,7 @@ export default function Garage() {
   const { phase, data, vehicle, states, today, damaged, saveFailed, update, setPrefs, retry } = useGarage(), auth = useAuth();
   const { colors } = useTheme();
   const [sheet, setSheet] = useState<'odometer' | 'vehicles' | 'task' | null>(null);
+  const [task, setTask] = useState<Task | null>(null), [removing, setRemoving] = useState<Task | null>(null);
   const [access, setAccess] = useState<ReminderAccess | null>(null);
   const close = () => setSheet(null);
   const look = useStatusLook();
@@ -155,7 +158,7 @@ export default function Garage() {
     {saveFailed ? <Banner kind="error" text="Your last change was not saved. Free up some storage, then try again." /> : null}
   </>;
   if (!vehicle) return <Screen tabs header={header}>{banners}
-    <Empty icon="car-outline" art={<RoadScene height={150} shape="sedan" paint={paintHex('silver')} />} title="Add your vehicle" body="GREG tracks its service dates, estimates fuel for trips and tells you what needs attention." action="Add a vehicle" onAction={() => router.push('/vehicle/new')} />
+    <Empty icon="car-outline" art={<RoadScene height={150} shape="sedan" paint={paintHex('silver')} />} title="Add your vehicle" body="GREG tracks its service dates, estimates fuel for trips and tells you what needs attention." action="Add a vehicle" onAction={() => push('/vehicle/new')} />
   </Screen>;
 
   const attention = needsAttention(states), next = nextByDistance(states);
@@ -166,7 +169,7 @@ export default function Garage() {
   const noRecords = states.every((s) => s.status === 'no_record');
   return <Screen tabs header={header}>
     {banners}
-    <Hero vehicle={vehicle} onPick={() => setSheet('vehicles')} onEdit={() => router.push({ pathname: '/vehicle/[id]', params: { id: vehicle.id } })} />
+    <Hero vehicle={vehicle} onPick={() => setSheet('vehicles')} onEdit={() => push({ pathname: '/vehicle/[id]', params: { id: vehicle.id } })} />
     <View style={{ flexDirection: 'row', gap: space.sm }}>
       <Quick main icon="speedometer" title="Odometer" label="Update odometer" onPress={() => setSheet('odometer')} />
       {vehicle.fuel === 'Electric' ? null : <Quick icon="gas-station" title="Fuel" label="Plan or log fuel" onPress={() => router.navigate('/fuel')} />}
@@ -180,16 +183,18 @@ export default function Garage() {
       : <Row first left={<IconTile name="check" tint={look('good').tint} />} title="Nothing is due right now" detail={next ? `${next.part.label} is next, ${km(next.kmLeft!)} left` : undefined} />}</Card>}
     {vehicle.fuel === 'Electric' ? null : <Card flush><Row first left={<IconTile name={planned ? 'calendar-month-outline' : 'gas-station'} />} title={planned ? tripName(planned) : 'Planning a trip?'} detail={planned ? [countdown(planned.date, today), tripNeeds(data, planned)].filter(Boolean).join(', ') : trip ? `50 km needs about ${trip.litres.toFixed(2)} L` : fillUpsNeeded(logs.length)!} right={<Icon name="chevron-right" />} onPress={() => router.navigate('/fuel')} /></Card>}
     {auth.user?.guest && !data.prefs.emailLater ? <Card><T v="section">Keep your garage safe</T><T tone="textMuted">Add an email so you can get it back if you lose or change your phone. It&apos;s optional.</T>
-      <Button kind="secondary" icon="email-outline" title="Add your email" onPress={() => router.push('/signup')} /><Button kind="plain" title="Not now" onPress={() => setPrefs({ emailLater: true })} /></Card> : null}
+      <Button kind="secondary" icon="email-outline" title="Add your email" onPress={() => push('/signup')} /><Button kind="plain" title="Not now" onPress={() => setPrefs({ emailLater: true })} /></Card> : null}
     <Card flush title="Your tasks" action={<Button kind="plain" title="Add" label="Add a task" onPress={() => setSheet('task')} style={{ minHeight: touch, paddingHorizontal: space.md, marginRight: -space.md }} />}>
       {tasks.map((t, i) => <CheckRow key={t.id} first={i === 0} title={t.title} checked={t.done} detail={t.due ? `${!t.done && t.due < today ? 'Was due' : 'Due'} ${formatDate(t.due)}${reminderLine(t)}` : undefined}
         onPress={() => update((d) => ({ ...d, tasks: d.tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)) }))}
-        right={<IconButton icon="close" label={`Delete ${t.title}`} color={colors.textMuted} onPress={() => update((d) => ({ ...d, tasks: d.tasks.filter((x) => x.id !== t.id) }))} />} />)}
+        right={<IconButton icon="pencil-outline" label={`Edit ${t.title}`} color={colors.textMuted} onPress={() => setTask(t)} />} />)}
       {!tasks.length ? <Row first title="No tasks yet" detail="Use tasks for things like insurance or roadworthy renewal" /> : null}
     </Card>
     <ReminderNote access={access} what="task" />
     {sheet === 'odometer' ? <OdometerSheet vehicle={vehicle} onClose={close} /> : null}
     {sheet === 'vehicles' ? <VehiclesSheet onClose={close} /> : null}
+    {task ? <TaskSheet key={task.id} vehicle={vehicle} task={task} onClose={() => setTask(null)} onAccess={setAccess} onDelete={() => { setTask(null); setRemoving(task); }} /> : null}
+    {removing ? <Confirm open title="Delete this task?" body={removing.title} action="Delete task" onClose={() => setRemoving(null)} onConfirm={() => { update((d) => ({ ...d, tasks: d.tasks.filter((x) => x.id !== removing.id) })); setRemoving(null); }} /> : null}
     {sheet === 'task' ? <TaskSheet vehicle={vehicle} onClose={close} onAccess={setAccess} /> : null}
   </Screen>;
 }

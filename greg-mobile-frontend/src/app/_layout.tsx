@@ -4,17 +4,19 @@ import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold';
 import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
 import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { syncReminders } from '@/lib/notifications';
+import { onReminderTap, syncReminders } from '@/lib/notifications';
 import { allReminders } from '@/lib/reminders';
 import { AuthProvider } from '@/state/AuthContext';
 import { GarageProvider, useGarage } from '@/state/GarageStore';
 import { SyncProvider } from '@/state/SyncProvider';
 import { GregThemeProvider, useTheme } from '@/theme/ThemeProvider';
+
+export { Crash as ErrorBoundary } from '@/components/Crash';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -30,6 +32,9 @@ function Reminders() {
     const timer = setTimeout(() => { void syncReminders(allReminders(data, today)); }, 250);
     return () => clearTimeout(timer);
   }, [phase, data, today]);
+  // Tapping a reminder opens the page it is about.
+  const open = phase === 'ready' && data.prefs.onboarded && data.vehicles.length > 0;
+  useEffect(() => (open ? onReminderTap((page) => router.navigate(page as Href)) : undefined), [open]);
   return null;
 }
 function Navigation() {

@@ -55,7 +55,9 @@
     "web": "expo start --web",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "pages": "node scripts/make-pages.mjs",
+    "release-check": "node scripts/release-check.mjs"
   },
   "private": true
 }

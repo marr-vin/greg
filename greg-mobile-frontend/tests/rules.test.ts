@@ -154,8 +154,8 @@ describe('reminders', () => {
   const task = (over: Partial<Task> = {}): Task => ({ id: 't', vehicleId: 'v1', title: 'Renew insurance', due: '2027-01-10', done: false, ...over });
   test('tasks go out on their own, at the time chosen, even with service reminders off', () => {
     const plan = (t: Task, today = '2027-01-01', h = 8, m = 0) => allReminders(garage({ tasks: [t] }), today, h, m);
-    expect(plan(task())).toEqual([{ date: '2027-01-10', hour: 9, minute: 0, title: 'Renew insurance', body: 'Toyota Corolla 2020: due today.' }]);
-    expect(plan(task({ remind: 'before', remindAt: 1095 }))).toEqual([{ date: '2027-01-09', hour: 18, minute: 15, title: 'Renew insurance', body: 'Toyota Corolla 2020: due tomorrow.' }]);
+    expect(plan(task())).toEqual([{ date: '2027-01-10', hour: 9, minute: 0, title: 'Renew insurance', body: 'Toyota Corolla 2020: due today.', go: '/' }]);
+    expect(plan(task({ remind: 'before', remindAt: 1095 }))).toEqual([{ date: '2027-01-09', hour: 18, minute: 15, title: 'Renew insurance', body: 'Toyota Corolla 2020: due tomorrow.', go: '/' }]);
     for (const t of [task({ done: true }), task({ due: null }), task({ remind: 'none' }), task({ vehicleId: 'gone' })]) expect(plan(t)).toEqual([]);
     // Due today still counts until its minute, and never after.
     expect([[8, 59], [9, 0]].map(([h, m]) => plan(task(), '2027-01-10', h, m).length)).toEqual([1, 0]);

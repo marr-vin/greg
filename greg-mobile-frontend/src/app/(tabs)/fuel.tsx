@@ -21,6 +21,7 @@ import * as check from '@/lib/validate';
 import { useGarage } from '@/state/GarageStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space, type } from '@/theme/tokens';
+import { push } from '@/lib/nav';
 
 /** The distance shown before the owner picks one. It isn't carried into a trip they plan. */
 const START = '50';
@@ -47,7 +48,7 @@ export default function Fuel() {
   const { phase, vehicle } = useGarage();
   const header = <BackHeader title="Fuel" onBack={() => router.navigate('/')} />;
   if (phase !== 'ready') return <Screen tabs header={header}><Loading label="Loading fuel" /></Screen>;
-  if (!vehicle) return <Screen tabs header={header}><Empty icon="gas-station-outline" art={<RoadScene height={130} shape="pickup" paint={paintHex('white')} />} title="No vehicle yet" body="Add a vehicle to log fuel and plan trips." action="Add a vehicle" onAction={() => router.push('/vehicle/new')} /></Screen>;
+  if (!vehicle) return <Screen tabs header={header}><Empty icon="gas-station-outline" art={<RoadScene height={130} shape="pickup" paint={paintHex('white')} />} title="No vehicle yet" body="Add a vehicle to log fuel and plan trips." action="Add a vehicle" onAction={() => push('/vehicle/new')} /></Screen>;
   if (vehicle.fuel === 'Electric') return <Screen tabs header={header}><Empty icon="ev-station" title="No fuel to track" body="This vehicle is electric. Fuel logs work with petrol, diesel and hybrid vehicles." /></Screen>;
   return <FuelFor key={vehicle.id} vehicle={vehicle} header={header} />;
 }

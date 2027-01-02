@@ -143,7 +143,7 @@ test('a trip date is saved, scheduled, shown in Garage and can be deleted', asyn
   expect(sent.content.title).toBe('Trip to Kumasi is today'); expect([todayISO(at), at.getHours()]).toEqual([day, 6]);
   await press('Go back'); await settle(); expect(screen.getByText('Trip to Kumasi')).toBeTruthy(); expect(screen.getByText('In 7 days, 250 km')).toBeTruthy();
   await press('Plan or log fuel'); await settle(); jest.mocked(Notifications.scheduleNotificationAsync).mockClear(); jest.mocked(Notifications.cancelAllScheduledNotificationsAsync).mockClear();
-  await press(/^Delete Trip to Kumasi/); await settle(1000);
+  await press(/^Delete Trip to Kumasi/); expect((await saved()).trips).toHaveLength(1); await press('Delete trip'); await settle(1000);
   expect((await saved()).trips).toEqual([]); expect(Notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalled(); expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
 });
 test('fuel: none, one, ready, result; bad entries are refused', async () => {
@@ -198,7 +198,7 @@ test('reminders: turning them on schedules, off clears', async () => {
 test('damaged data starts fresh and keeps a copy', async () => {
   await open('/', '{broken'); expect(await AsyncStorage.getItem('greg.data.damaged')).toBe('{broken');
 });
-test.each(['/signup', '/login', '/forgot-password', '/paywall', '/checklist/essentials', '/category/cabin', '/category/nope', '/emergencies/all', '/emergencies/smoke-fire', '/guide/flat-tire', '/guide/nope', '/vehicle/v1', '/vehicle/nope'])('%s opens', async (url) => {
+test.each(['/signup', '/login', '/forgot-password', '/help', '/about', '/legal/privacy', '/legal/terms', '/no/such/page', '/checklist/essentials', '/category/cabin', '/category/nope', '/emergencies/all', '/emergencies/smoke-fire', '/guide/flat-tire', '/guide/nope', '/vehicle/v1', '/vehicle/nope'])('%s opens', async (url) => {
   await open(url, garage()); expect(screen.getAllByRole('header').length).toBeGreaterThan(0);
 });
 

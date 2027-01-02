@@ -13,7 +13,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { DateField } from './DateField';
 import { ReminderNote } from './ReminderNote';
-import { Sheet } from './Sheet';
+import { Confirm, Sheet } from './Sheet';
 import { Banner, Button, Card, Choice, Field, IconButton, IconTile, Row, T } from './ui';
 
 const REMIND: { value: TripReminder; label: string }[] = [{ value: 'day', label: 'On the day' }, { value: 'before', label: 'The day before' }, { value: 'none', label: 'No reminder' }];
@@ -47,14 +47,16 @@ export function TripSheet({ vehicle, trip, distance: start, onClose, onAccess }:
 export function TripList({ vehicle, access, onEdit }: { vehicle: Vehicle; access: ReminderAccess | null; onEdit: (t: Trip) => void }) {
   const { data, today, update } = useGarage();
   const { colors } = useTheme();
+  const [removing, setRemoving] = useState<Trip | null>(null);
   const trips = upcomingTrips(data, vehicle.id, today);
   if (!trips.length) return null;
   return <>
     <Card flush title="Your trips">
       {trips.map((t, i) => <Row key={t.id} first={i === 0} left={<IconTile name="calendar-month-outline" />} title={tripName(t)} label={`${tripName(t)}, ${countdown(t.date, today)}. Edit`}
         detail={[`${countdown(t.date, today)}, ${weekday(t.date)} ${formatDate(t.date)}`, tripNeeds(data, t)].filter(Boolean).join('\n')} onPress={() => onEdit(t)}
-        right={<IconButton icon="close" label={`Delete ${tripName(t)}, ${formatDate(t.date)}`} color={colors.textMuted} onPress={() => update((d) => ({ ...d, trips: d.trips.filter((x) => x.id !== t.id) }))} style={{ marginRight: -space.md }} />} />)}
+        right={<IconButton icon="close" label={`Delete ${tripName(t)}, ${formatDate(t.date)}`} color={colors.textMuted} onPress={() => setRemoving(t)} style={{ marginRight: -space.md }} />} />)}
     </Card>
     <ReminderNote access={access} what="trip" />
+    {removing ? <Confirm open title="Delete this trip?" body={`${tripName(removing)}, ${formatDate(removing.date)}`} action="Delete trip" onClose={() => setRemoving(null)} onConfirm={() => { update((d) => ({ ...d, trips: d.trips.filter((x) => x.id !== removing.id) })); setRemoving(null); }} /> : null}
   </>;
 }

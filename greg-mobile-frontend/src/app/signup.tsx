@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { AuthForm } from '@/components/AuthForm';
+import { AuthForm, PasswordField, ResendButton } from '@/components/AuthForm';
 import { Button, Field } from '@/components/ui';
 import * as check from '@/lib/validate';
 import { useAuth } from '@/state/AuthContext';
@@ -27,11 +27,11 @@ export default function AddEmail() {
     setBusy(true); await finish(code.trim()); setBusy(false);
   };
   const resend = async () => { const r = await auth.linkEmail(address); setError(r.error); setNotice(r.error ? null : 'We sent a new code.'); };
-  if (sent) return <AuthForm title="Check your email" intro={`Enter the code we sent to ${address}. If you don't see it, look in your spam folder.`} error={error} notice={notice} action="Verify" busy={busy} onSubmit={() => void verify()} more={<><Button kind="plain" title="Send a new code" onPress={() => void resend()} /><Button kind="plain" title="Use a different email" onPress={() => { setSent(false); setCode(''); setError(null); }} /></>}>
+  if (sent) return <AuthForm title="Check your email" intro={`Enter the code we sent to ${address}. If you don't see it, look in your spam folder.`} error={error} notice={notice} action="Verify" busy={busy} onSubmit={() => void verify()} more={<><ResendButton onSend={resend} /><Button kind="plain" title="Use a different email" onPress={() => { setSent(false); setCode(''); setError(null); }} /></>}>
     <Field label="Code" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={10} />
   </AuthForm>;
   return <AuthForm title="Add your email" intro="Use it to get your garage back if you lose or change your phone. Everything in your garage stays the same." error={error} action="Send code" busy={busy} onSubmit={() => void send()} more={<Button kind="plain" title="I already have an account" onPress={() => router.replace('/login')} />}>
     <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} error={tried ? e.email : null} />
-    <Field label="Choose a password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="new-password" hint="At least 8 characters" error={tried ? e.password : null} />
+    <PasswordField label="Choose a password" value={password} onChangeText={setPassword} autoComplete="new-password" hint="At least 8 characters" error={tried ? e.password : null} />
   </AuthForm>;
 }

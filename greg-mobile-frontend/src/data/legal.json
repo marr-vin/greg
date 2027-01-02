@@ -1,0 +1,234 @@
+{
+ "updated": "2 January 2027",
+ "privacy": {
+  "title": "Privacy policy",
+  "intro": "This explains what GREG keeps about you, why, who else receives any of it, and how to delete it. GREG is published by {publisher}.",
+  "sections": [
+   {
+    "title": "The short version",
+    "list": [
+     "GREG has no ads, doesn't sell your information and doesn't track you in other apps or websites.",
+     "You can use GREG without giving a name or an email.",
+     "You can delete your account, and everything saved in it, from Profile at any time."
+    ]
+   },
+   {
+    "title": "What you give GREG",
+    "list": [
+     "Your vehicles: make, model, year, engine, fuel type, colour, body shape and any nickname.",
+     "Your car records: odometer readings, service dates and notes, what you notice about parts, fill-ups, tasks, trips and checklists.",
+     "How you drive: how much you spend on fuel and how long you've had the car. GREG uses these to estimate your odometer, so that figure is an estimate.",
+     "Your name and email, if you choose to add them."
+    ]
+   },
+   {
+    "title": "What GREG creates",
+    "body": [
+     "When you tap Get started, GREG makes an account with a random ID, so your garage can be saved online. You don't see this ID. Without an email, that garage can only be opened on that phone."
+    ]
+   },
+   {
+    "title": "Your password",
+    "body": [
+     "If you add an email, you choose a password. It is scrambled (hashed) before it is stored, so nobody, including us, can read it."
+    ]
+   },
+   {
+    "title": "Your location",
+    "body": [
+     "GREG asks before using your location, and only uses it while the app is open. It doesn't keep a history of where you have been."
+    ],
+    "list": [
+     "To list places near you, GREG sends our database your position rounded to about 100 metres. The database doesn't save it.",
+     "To work out directions, GREG sends your exact position and the place you picked to a route service. It needs both to find the way.",
+     "You can say no and choose a town instead. Directions don't work without your location."
+    ]
+   },
+   {
+    "title": "Who else receives information",
+    "body": [
+     "We only send what each service needs to do its job:"
+    ],
+    "list": [
+     "Supabase stores your account and records for us, on servers in Ireland.",
+     "OpenStreetMap supplies the map pictures, so it can tell which area you are looking at.",
+     "The OpenStreetMap route services (run by FOSSGIS and Project OSRM) receive the start and end of a trip when you ask for directions.",
+     "Public OpenStreetMap search services (run by Private.coffee and dresel.systems) receive your rounded position when our own list of places can't be used, such as outside Ghana.",
+     "The United States road safety agency, NHTSA, receives the VIN if you choose to look up your car by VIN."
+    ]
+   },
+   {
+    "title": "What these services can see",
+    "body": [
+     "Like any website, these services also see your phone's internet address when GREG contacts them. They have their own privacy policies and may keep short technical logs."
+    ]
+   },
+   {
+    "title": "Notifications",
+    "body": [
+     "Reminders are set and sent by your own phone. They don't pass through a server."
+    ]
+   },
+   {
+    "title": "How it is protected",
+    "list": [
+     "Everything GREG sends travels over an encrypted connection.",
+     "The database only lets each account see its own records.",
+     "On your phone, your login is saved encrypted."
+    ]
+   },
+   {
+    "title": "How long it is kept",
+    "body": [
+     "We keep your records until you delete them or your account. Deleting your account removes your login and everything saved with it straight away, online and on that phone. Short technical logs and any backups kept by our hosting provider run out on their own schedule."
+    ]
+   },
+   {
+    "title": "Your choices",
+    "list": [
+     "See or correct your information in the app at any time.",
+     "Turn location or notifications off in your phone's settings.",
+     "Delete your account: open Profile, then tap Delete my account."
+    ]
+   },
+   {
+    "title": "Your rights",
+    "body": [
+     "Under Ghana's Data Protection Act, 2012 (Act 843), you can ask what we hold about you, have it corrected, and object to how it is used. You can also complain to the Data Protection Commission of Ghana."
+    ]
+   },
+   {
+    "title": "Children",
+    "body": [
+     "GREG is made for drivers. It isn't meant for children under 13."
+    ]
+   },
+   {
+    "title": "Changes",
+    "body": [
+     "If this policy changes, we'll update the date at the top. If the change is important, we'll tell you in the app first."
+    ]
+   },
+   {
+    "title": "Contact",
+    "body": [
+     "For any privacy question or request, write to {email}."
+    ],
+    "needs": "email"
+   }
+  ]
+ },
+ "terms": {
+  "title": "Terms of use",
+  "intro": "These are the rules for using GREG, which is published by {publisher}. By using GREG, you agree to them.",
+  "sections": [
+   {
+    "title": "What GREG is for",
+    "body": [
+     "GREG helps you keep track of your car, plan fuel, find mechanics and fuel stations, and know what to do in common car emergencies."
+    ]
+   },
+   {
+    "title": "Estimates and general guidance",
+    "body": [
+     "GREG's service dates, odometer readings, fuel figures and travel times are estimates. Its guides are general. They don't replace your owner's manual or a mechanic who has seen your car."
+    ]
+   },
+   {
+    "title": "Emergencies",
+    "body": [
+     "GREG is not an emergency service and isn't part of, or approved by, the police, fire or ambulance service or any government body. If anyone is in danger, call the emergency services first."
+    ]
+   },
+   {
+    "title": "Using GREG on the road",
+    "body": [
+     "Don't use your phone while driving. Set your directions before you move, or ask a passenger. Always follow road signs, traffic laws and what you can see, even when GREG says something different."
+    ]
+   },
+   {
+    "title": "Places and directions",
+    "body": [
+     "Places, opening hours, phone numbers and roads come from OpenStreetMap, which anyone can edit, and can be wrong or out of date. Being listed in GREG doesn't mean we recommend a business, and we aren't responsible for its work."
+    ]
+   },
+   {
+    "title": "Your account",
+    "body": [
+     "Keep your password to yourself. You are responsible for what you enter. Without an email, we can't get your garage back if you lose your phone."
+    ]
+   },
+   {
+    "title": "Fair use",
+    "body": [
+     "Don't try to break into GREG, overload it, copy its data in bulk, or use it for anything unlawful."
+    ]
+   },
+   {
+    "title": "Cost",
+    "body": [
+     "GREG is free to use. Your network may charge you for data and calls."
+    ]
+   },
+   {
+    "title": "If something goes wrong",
+    "body": [
+     "We work to keep GREG correct and available, but we can't promise it will always be. As far as the law allows, we aren't responsible for losses that come from relying on its estimates, guides, places or directions. Nothing here takes away rights the law gives you."
+    ]
+   },
+   {
+    "title": "Ending your use",
+    "body": [
+     "You can stop using GREG and delete your account at any time. We may close an account that breaks these terms."
+    ]
+   },
+   {
+    "title": "Changes and law",
+    "body": [
+     "If these terms change, we'll update the date at the top. The laws of Ghana apply to them."
+    ]
+   },
+   {
+    "title": "Contact",
+    "body": [
+     "For questions about these terms, write to {email}."
+    ],
+    "needs": "email"
+   }
+  ]
+ },
+ "deletion": {
+  "title": "Delete your GREG account",
+  "intro": "You can delete your GREG account and everything saved in it at any time. GREG is published by {publisher}.",
+  "sections": [
+   {
+    "title": "In the app",
+    "list": [
+     "Open GREG and tap Profile.",
+     "Tap Delete my account, near the bottom.",
+     "Confirm. It happens straight away and can't be undone."
+    ]
+   },
+   {
+    "title": "Without the app",
+    "body": [
+     "Write to {email} from the email address on your account, with the subject \"Delete my GREG account\". We'll confirm it is you, delete the account within 30 days and tell you when it's done.",
+     "If you never added an email, we can't tell which account is yours. Delete it from the app, on the phone you used."
+    ],
+    "needs": "email"
+   },
+   {
+    "title": "What is deleted",
+    "body": [
+     "Your login, name, email, vehicles, service history, notes, fill-ups, tasks, trips and checklists."
+    ]
+   },
+   {
+    "title": "What is kept",
+    "body": [
+     "Nothing linked to you. Short technical logs and any backups kept by our hosting provider run out on their own schedule."
+    ]
+   }
+  ]
+ }
+}

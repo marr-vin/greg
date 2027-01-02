@@ -12,6 +12,7 @@ import { paintHex } from '@/lib/looks';
 import { useGarage } from '@/state/GarageStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, touch } from '@/theme/tokens';
+import { push } from '@/lib/nav';
 
 const Dot = ({ color, size = 10 }: { color: string; size?: number }) => <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />;
 /** How the car is doing overall, before any single part. */
@@ -24,7 +25,7 @@ function Overall({ states }: { states: PartState[] }) {
   const strip = { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 54, paddingHorizontal: 22, paddingVertical: space.sm } as const;
   return <View style={{ borderRadius: radius.hero, backgroundColor: colors.hero, overflow: 'hidden' }}>
     <View style={{ flexDirection: 'row', gap: space.md, paddingHorizontal: 22, paddingVertical: 16 }}>{total(upToDate, 'Up to date', colors.accent)}{total(dueSoon, 'Due soon', colors.warn)}</View>
-    {urgent || overdue ? <Pressable accessibilityRole="button" onPress={() => (late.length === 1 ? router.setParams({ part: late[0].part.key }) : router.push('/category/overdue'))} style={({ pressed }) => [strip, { backgroundColor: pressed ? '#FFFFFF33' : '#FFFFFF1F' }]}>
+    {urgent || overdue ? <Pressable accessibilityRole="button" onPress={() => (late.length === 1 ? router.setParams({ part: late[0].part.key }) : push('/category/overdue'))} style={({ pressed }) => [strip, { backgroundColor: pressed ? '#FFFFFF33' : '#FFFFFF1F' }]}>
       <Dot color="#FF8A84" /><T v="button" style={{ color: colors.onHero, flex: 1 }}>{lateText}</T><Icon name="chevron-right" color={colors.onHero} /></Pressable>
       : !tracked ? <View style={[strip, { backgroundColor: '#FFFFFF1F' }]}><T v="secondary" style={{ color: colors.onHero, flex: 1 }}>No service dates yet. Open a category to add one.</T></View> : null}
   </View>;
@@ -32,7 +33,7 @@ function Overall({ states }: { states: PartState[] }) {
 function CategoryRow({ c }: { c: CategoryState }) {
   const { colors } = useTheme();
   const look = useStatusLook(), flag = c.urgent ? `${c.urgent} to act on` : c.overdue ? `${c.overdue} overdue` : c.dueSoon ? `${c.dueSoon} due soon` : null;
-  return <Pressable accessibilityRole="button" accessibilityLabel={[c.name, flag ?? c.summary].join(', ')} onPress={() => router.push({ pathname: '/category/[id]', params: { id: c.id } })}
+  return <Pressable accessibilityRole="button" accessibilityLabel={[c.name, flag ?? c.summary].join(', ')} onPress={() => push({ pathname: '/category/[id]', params: { id: c.id } })}
     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 66, paddingVertical: space.sm, borderBottomWidth: 1, borderColor: colors.border, opacity: pressed ? 0.6 : 1 })}>
     <IconTile name={c.icon} />
     <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm }}>
@@ -50,7 +51,7 @@ export default function Vitals() {
   const header = <TabHeader title="Vitals" />;
   if (phase === 'loading') return <Screen tabs header={header}><Loading label="Loading vitals" /></Screen>;
   if (phase === 'error') return <Screen tabs header={header}><Empty icon="database-alert-outline" title="Vitals didn't load" body="Nothing has been deleted. Try reading your data again." action="Try again" onAction={retry} /></Screen>;
-  if (!vehicle) return <Screen tabs header={header}><Empty icon="car-wrench" art={<RoadScene height={130} shape="suv" paint={paintHex('blue')} />} title="No vehicle yet" body="Add a vehicle to track its parts." action="Add a vehicle" onAction={() => router.push('/vehicle/new')} /></Screen>;
+  if (!vehicle) return <Screen tabs header={header}><Empty icon="car-wrench" art={<RoadScene height={130} shape="suv" paint={paintHex('blue')} />} title="No vehicle yet" body="Add a vehicle to track its parts." action="Add a vehicle" onAction={() => push('/vehicle/new')} /></Screen>;
   const hidden = hiddenParts(vehicle);
   return <Screen tabs header={header}>
     <Overall states={states} />
@@ -60,6 +61,7 @@ export default function Vitals() {
         <T v="secondary" tone="text" style={{ flex: 1 }}>{hidden.length} hidden for {vehicle.fuel.toLowerCase()} vehicles</T><Icon name={showHidden ? 'chevron-up' : 'chevron-down'} /></Pressable>
       {showHidden ? <Card flush>{hidden.map((p, i) => <Row key={p.key} first={i === 0} title={p.label} right={<Button kind="plain" title="Show" label={`Show ${p.label}`} onPress={() => update((d) => patchVehicle(d, vehicle.id, { restored: [...vehicle.restored, p.key] }))} />} />)}</Card> : null}
     </View> : null}
+    <T v="secondary">Service dates are general guidance. Your owner&apos;s manual and your mechanic come first.</T>
     {part && PART_BY_KEY[part] ? <PartSheet key={part} vehicle={vehicle} partKey={part} onClose={() => router.setParams({ part: undefined })} /> : null}
   </Screen>;
 }

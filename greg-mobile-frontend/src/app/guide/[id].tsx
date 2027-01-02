@@ -32,5 +32,6 @@ export default function GuideScreen() {
     {block('Things to check', g.checks, 'dot')}
     {block('After crossing', g.after, 'dot')}
     {block('Prevention', g.prevention, 'dot')}
+    <T v="secondary">This is general guidance. If anyone is hurt or in danger, call 193 for an ambulance, 192 for fire or 191 for the police first.</T>
   </Screen>;
 }

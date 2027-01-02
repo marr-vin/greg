@@ -55,6 +55,8 @@ npm run typecheck
 npm run lint
 ```
 
+`npm run release-check` lists what still stops a store release.
+
 ## Build an Android app
 
 This needs a free Expo account and makes an APK you can install:
@@ -77,11 +79,10 @@ npx eas-cli@latest build -p android --profile preview
 | `src/state` | The garage and the signed-in account |
 | `tests` | Automated tests |
 
-## Still to do
+## Releasing
 
-- [ ] New logo, app icon, splash screen and opening animation (plain GREG lettering for now)
-- [ ] Have a mechanic review the service intervals (they follow general research, and 2 are not set)
-- [ ] Agree a places search service for launch (it uses free community servers for now, set in `src/lib/places.ts`)
-- [ ] Send account emails from GREG's own address (Supabase's built-in email is only for testing)
-- [ ] Decide what GREG Pro includes (nothing can be bought yet)
-- [ ] Use driving habits in the service dates (they are saved but change nothing yet)
+Everything left to do before the App Store and Google Play is in [docs/release-readiness.md](../docs/release-readiness.md).
+
+- **Our details:** the publisher's name, support email and web page address go in `src/config/publisher.json`. The app and the web pages both read them.
+- **Privacy policy and terms:** the text is in `src/data/legal.json`.
+- **Web pages:** `npm run pages` makes the privacy, terms, account deletion and help pages the stores ask for.

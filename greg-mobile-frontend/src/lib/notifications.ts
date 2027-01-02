@@ -31,6 +31,19 @@ export async function hasReminderAccess(): Promise<boolean> {
   const n = load();
   try { return !!n && (await n.getPermissionsAsync()).granted; } catch { return false; }
 }
+const PAGES = ['/', '/fuel', '/vitals'];
+/** Calls back with the page to open, also when the tap is what started the app. Returns what stops it. */
+export function onReminderTap(open: (page: string) => void): (() => void) | undefined {
+  const n = load();
+  if (!n) return undefined;
+  const opened = (r: { notification: { request: { content: { data?: Record<string, unknown> | null } } } } | null) => { const page = r?.notification.request.content.data?.go; if (typeof page === 'string' && PAGES.includes(page)) open(page); };
+  try {
+    const first = n.getLastNotificationResponse();
+    if (first) { n.clearLastNotificationResponse(); opened(first); }
+    const sub = n.addNotificationResponseReceivedListener((r) => { n.clearLastNotificationResponse(); opened(r); });
+    return () => sub.remove();
+  } catch { return undefined; }
+}
 let queue: Promise<void> = Promise.resolve();
 /** Replaces everything scheduled with the given list. They arrive at 9:00 unless one says otherwise. */
 export function syncReminders(list: Reminder[]): Promise<void> {
@@ -42,7 +55,7 @@ export function syncReminders(list: Reminder[]): Promise<void> {
     for (const r of list) {
       const { y, m, d } = parts(r.date);
       await n.scheduleNotificationAsync({
-        content: { title: r.title, body: r.body },
+        content: { title: r.title, body: r.body, data: { go: r.go ?? '/' } },
         trigger: { type: n.SchedulableTriggerInputTypes.DATE, date: new Date(y, m - 1, d, r.hour ?? 9, r.minute ?? 0), channelId: CHANNEL },
       });
     }
